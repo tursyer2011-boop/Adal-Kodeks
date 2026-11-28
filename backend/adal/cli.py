@@ -1,37 +1,99 @@
-"""CLI-заглушка: adal check --listings --registry --prices --out.
+"""CLI Adal Kodeks.
 
-Логика проверки пока не реализована.
+    adal check --listings listings_val.jsonl --registry registry.csv [registry_synthetic.csv ...] \
+               --prices market_prices.csv [...] --out predictions_val.jsonl
+    adal validate --listings listings_val.jsonl --predictions predictions_val.jsonl
 """
 
+from __future__ import annotations
+
 import argparse
+import json
 import sys
+import time
+from datetime import date
+from pathlib import Path
+
+from .pipeline import check, invalid_quotes
+from .registry import Prices, Registry
+from .schema import prediction_errors
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    with Path(path).open(encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def cmd_check(a: argparse.Namespace) -> int:
+    t0 = time.perf_counter()
+    registry = Registry.load(a.registry)
+    prices = Prices.load(a.prices)
+    listings = read_jsonl(a.listings)
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    bad = 0
+    with out.open("w", encoding="utf-8", newline="\n") as f:
+        for l in listings:
+            pred, _ = check(l, registry, prices, a.lookup_date)
+            if invalid_quotes(l, pred):  # не должно случаться: защита правила ТЗ 5.3
+                bad += 1
+            f.write(json.dumps(pred, ensure_ascii=False) + "\n")
+    dt = time.perf_counter() - t0
+    print(f"adal check: {len(listings)} объявлений -> {out} за {dt:.1f} с; неточных цитат: {bad}", file=sys.stderr)
+    return 1 if bad else 0
+
+
+def cmd_validate(a: argparse.Namespace) -> int:
+    listings = {l["listing_id"]: l for l in read_jsonl(a.listings)}
+    preds = read_jsonl(a.predictions)
+    errors: list[str] = []
+    seen = set()
+    for p in preds:
+        lid = p.get("listing_id")
+        seen.add(lid)
+        errors += [f"[{lid}] {e}" for e in prediction_errors(p)]
+        l = listings.get(lid)
+        if l is None:
+            errors.append(f"[{lid}] нет такого объявления во входном файле")
+            continue
+        for q in invalid_quotes(l, p):
+            errors.append(f"[{lid}] цитата не является точной подстрокой текста: {q!r}")
+    for lid in sorted(set(listings) - seen):
+        errors.append(f"[{lid}] нет предсказания")
+    if errors:
+        print(f"ОШИБКИ ({len(errors)}):")
+        for e in errors[:200]:
+            print("  - " + e)
+        return 1
+    print(f"OK: {len(preds)} предсказаний, все цитаты — точные подстроки, формат соответствует ТЗ 5.2")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="adal", description="Adal Kodeks CLI")
-    sub = parser.add_subparsers(dest="command", required=True)
+    p = argparse.ArgumentParser(prog="adal", description="Adal Kodeks: приоритет проверки объявлений о новостройках")
+    sub = p.add_subparsers(dest="command", required=True)
 
-    check = sub.add_parser("check", help="Проверить объявления")
-    check.add_argument("--listings", required=True, help="Файл с объявлениями")
-    check.add_argument("--registry", required=True, help="Файл реестра объектов")
-    check.add_argument("--prices", required=True, help="Файл с рыночными ценами")
-    check.add_argument("--out", required=True, help="Куда записать результат")
-    return parser
+    c = sub.add_parser("check", help="Проверить объявления и записать предсказания (JSONL)")
+    c.add_argument("--listings", required=True, type=Path)
+    c.add_argument("--registry", required=True, nargs="+", type=Path, help="один или несколько registry*.csv")
+    c.add_argument("--prices", required=True, nargs="+", type=Path, help="один или несколько market_prices*.csv")
+    c.add_argument("--out", required=True, type=Path)
+    c.add_argument("--lookup-date", default=date.today().isoformat(), help="дата версии реестра для evidence lookup")
+    c.set_defaults(func=cmd_check)
+
+    v = sub.add_parser("validate", help="Проверить формат предсказаний и точность цитат")
+    v.add_argument("--listings", required=True, type=Path)
+    v.add_argument("--predictions", required=True, type=Path)
+    v.set_defaults(func=cmd_validate)
+    return p
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    if args.command == "check":
-        print(
-            "adal check: not implemented yet\n"
-            f"  listings={args.listings}\n"
-            f"  registry={args.registry}\n"
-            f"  prices={args.prices}\n"
-            f"  out={args.out}",
-            file=sys.stderr,
-        )
-        return 0
-    return 1
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    a = build_parser().parse_args(argv)
+    return a.func(a)
 
 
 if __name__ == "__main__":

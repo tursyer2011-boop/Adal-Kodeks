@@ -14,7 +14,7 @@ else
 endif
 PY := $(VENV_BIN)/python
 
-.PHONY: help setup setup-backend setup-frontend test predict docker-build dev-backend dev-frontend validate data-synthetic
+.PHONY: help setup setup-backend setup-frontend test predict docker-build dev-backend dev-frontend validate data-synthetic predict-local
 
 help:
 	@echo "make setup        - установить зависимости бэка и фронта"
@@ -50,16 +50,24 @@ docker-build:
 
 predict:
 	@if ! command -v docker >/dev/null 2>&1; then echo "[predict] docker не установлен — установите Docker Desktop."; exit 0; fi
-	@if [ ! -f data/listings.json ] || [ ! -f data/registry.json ] || [ ! -f data/prices.json ]; then \
-	  echo "[predict] в data/ нет входных файлов (listings.json, registry.json, prices.json) — пропускаю."; exit 0; \
+	@if [ ! -f data/listings_val.jsonl ] || [ ! -f data/registry.csv ] || [ ! -f data/market_prices.csv ]; then \
+	  echo "[predict] в data/ нет входных файлов (listings_val.jsonl, registry.csv, market_prices.csv) — пропускаю."; exit 0; \
 	fi
 	$(MAKE) docker-build
-	mkdir -p data/output
 	docker run --rm -v "$(DATA):/data" $(IMAGE) check \
-	  --listings /data/listings.json \
-	  --registry /data/registry.json \
-	  --prices /data/prices.json \
-	  --out /data/output/predictions.json
+	  --listings /data/listings_val.jsonl \
+	  --registry /data/registry.csv /data/registry_synthetic.csv \
+	  --prices /data/market_prices.csv /data/market_prices_synthetic.csv \
+	  --out /data/predictions_val.jsonl
+	docker run --rm -v "$(DATA):/data" $(IMAGE) validate \
+	  --listings /data/listings_val.jsonl --predictions /data/predictions_val.jsonl
+
+predict-local:
+	$(PY) -m adal.cli check --listings data/listings_val.jsonl \
+	  --registry data/registry.csv data/registry_synthetic.csv \
+	  --prices data/market_prices.csv data/market_prices_synthetic.csv \
+	  --out data/predictions_val.jsonl
+	$(PY) -m adal.cli validate --listings data/listings_val.jsonl --predictions data/predictions_val.jsonl
 
 dev-backend:
 	@if [ ! -f backend/adal/api.py ]; then echo "[dev-backend] API ещё не реализован (backend/adal/api.py) — пропускаю."; exit 0; fi
