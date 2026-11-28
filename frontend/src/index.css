@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-brand: #0f3d3e;
+  --color-brand-soft: #e6f0ef;
+  --color-risk-red: #b42318;
+  --color-risk-red-bg: #fef3f2;
+  --color-risk-yellow: #b54708;
+  --color-risk-yellow-bg: #fffaeb;
+  --color-risk-yellow-accent: #f5b400;
+  --color-risk-green: #067647;
+  --color-risk-green-bg: #ecfdf3;
+  --color-risk-gray: #475467;
+  --color-risk-gray-bg: #f2f4f7;
+  --color-risk-na: #3e5a7a;
+  --color-risk-na-bg: #eef3f8;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-stone-50 text-slate-900 font-sans antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid #2e90fa;
+  outline-offset: 2px;
+}
+
+mark.quote {
+  @apply bg-amber-200 text-slate-900 rounded px-0.5;
+}
+mark.quote-active {
+  @apply bg-amber-400 ring-2 ring-amber-600;
+}

@@ -1,0 +1,133 @@
+// Типы по формату выхода из ТЗ (раздел 5.2–5.3) и входа (5.1).
+
+export type Risk = 'red' | 'yellow' | 'green' | 'insufficient_data' | 'not_applicable'
+
+export type Flag =
+  | 'no_permit'
+  | 'unknown_object'
+  | 'preliminary_contract'
+  | 'early_booking'
+  | 'direct_installment'
+  | 'share_scheme'
+  | 'developer_mismatch'
+  | 'price_anomaly'
+  | 'completed'
+
+export type MatchStatus = 'matched' | 'not_found' | 'insufficient_data'
+export type ConstructionScope = 'pre_completion' | 'completed' | 'unknown'
+export type PriceKind = 'full' | 'deposit' | 'monthly' | 'unknown'
+
+export interface TextEvidence {
+  flag: Flag
+  type: 'text'
+  quote: string
+}
+
+export interface RegistryEvidence {
+  flag: Flag
+  type: 'registry'
+  complex_id: string
+  source_ref: string
+  field: string
+  value: string
+  /** Дата записи реестра (valid_from) — для отображения. */
+  date?: string
+}
+
+export interface LookupEvidence {
+  flag: Flag
+  type: 'lookup'
+  keys: Record<string, string>
+  match_status: 'not_found'
+  /** Дата версии реестра, по которой выполнен поиск. */
+  registry_date?: string
+}
+
+export interface CalculationEvidence {
+  flag: Flag
+  type: 'calculation'
+  price_kzt: number
+  area_m2: number
+  median_kzt_m2: number
+  district_id: string
+  month: string
+}
+
+export type Evidence = TextEvidence | RegistryEvidence | LookupEvidence | CalculationEvidence
+
+/** Одна строка predictions_*.jsonl */
+export interface Prediction {
+  listing_id: string
+  complex_id: string | null
+  match_status: MatchStatus
+  match_confidence: number
+  construction_scope: ConstructionScope
+  price_kind: PriceKind
+  flags: Flag[]
+  risk: Risk
+  evidence: Evidence[]
+  advice_ru: string
+  advice_kk: string
+}
+
+/** Одна строка listings_*.jsonl */
+export interface Listing {
+  listing_id: string
+  source: string
+  date: string
+  text: string
+  price_kzt: number | null
+  area_m2: number | null
+  address_raw: string | null
+  district_id: string | null
+}
+
+/** Строка registry.csv (подмножество полей, нужное интерфейсу). */
+export interface RegistryRecord {
+  complex_id: string
+  name: string
+  developer: string
+  construction_status: 'building' | 'problem' | 'completed' | 'unknown'
+  basis_status: 'permit' | 'guarantee' | 'confirmed_absent' | 'unknown'
+  valid_from: string
+  valid_to: string | null
+  source_ref: string
+}
+
+/** Строка market_prices.csv (подмножество). */
+export interface MarketPrice {
+  district_id: string
+  month: string
+  median_kzt_m2: number
+}
+
+export type MissingKey = 'complex_name' | 'address' | 'building' | 'basis_document' | 'full_price'
+
+/** То, что api.ts отдаёт экрану результата. */
+export interface CheckResult {
+  listing: Listing
+  prediction: Prediction
+  registry: RegistryRecord | null
+  price: MarketPrice | null
+  missing: MissingKey[]
+}
+
+export interface SpecialistRow {
+  listing: Listing
+  prediction: Prediction
+  complexName: string | null
+  developer: string | null
+}
+
+export interface MetricPair {
+  key: 'match_accuracy' | 'recall_red' | 'macro_f1' | 'f1_kk' | 'risk_f1'
+  ours: number
+  baseline: number
+}
+
+export interface ErrorExample {
+  listing_text: string
+  expected: string
+  got: string
+  reason_key: 'translit' | 'paraphrase' | 'negation'
+}
