@@ -106,7 +106,14 @@ export function ResultView({ result }: { result: CheckResult }) {
         <div className="sm:col-span-2">
           <p className="text-sm text-slate-600">{t.result.object}</p>
           <p className="text-lg font-semibold">{registry?.name ?? t.result.objectUnknown}</p>
-          {registry && <p className="text-sm text-slate-600">{registry.developer} · {prediction.complex_id}</p>}
+          {registry && (
+            <p className="text-sm text-slate-600">{[registry.developer, prediction.complex_id].filter(Boolean).join(' · ')}</p>
+          )}
+          {registry?.synthetic && (
+            <span className="mt-1 inline-block rounded-full border border-dashed border-slate-400 px-2 py-0.5 text-xs text-slate-600">
+              {t.result.syntheticRecord}
+            </span>
+          )}
         </div>
         <div>
           <p className="text-sm text-slate-600">{t.result.date}</p>

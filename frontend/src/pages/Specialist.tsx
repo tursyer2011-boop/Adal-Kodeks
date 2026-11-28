@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
-import { getSpecialistRows } from '../api'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { getSpecialistRows, uploadBatch } from '../api'
 import { DemoBadge } from '../components/Layout'
 import { RISK_ORDER, RiskChip } from '../components/risk'
 import { useLang } from '../lang'
-import type { SpecialistRow } from '../types'
+import type { DataSource, SpecialistRow } from '../types'
 
 const firstQuote = (r: SpecialistRow) => {
   const ev = r.prediction.evidence.find((e) => e.type === 'text')
@@ -16,10 +16,36 @@ export function Specialist() {
   const [query, setQuery] = useState('')
   const [desc, setDesc] = useState(true)
   const [group, setGroup] = useState(false)
+  const [date, setDate] = useState('all')
+  const [dates, setDates] = useState<string[]>([])
+  const [source, setSource] = useState<DataSource>('api')
+  const [uploadMsg, setUploadMsg] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const load = useCallback(async (d: string) => {
+    const res = await getSpecialistRows(d)
+    setRows(res.rows)
+    setDates(res.dates)
+    setSource(res.source)
+  }, [])
 
   useEffect(() => {
-    void getSpecialistRows().then(setRows)
-  }, [])
+    void load(date)
+  }, [date, load])
+
+  const onUpload = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const r = await uploadBatch(file)
+      setUploadMsg(t.specialist.uploaded.replace('{n}', String(r.processed)).replace('{e}', String(r.errors.length)))
+      setDate('all')
+      await load('all')
+    } catch (e) {
+      setUploadMsg(`${t.specialist.uploadError}: ${String(e)}`)
+    } finally {
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -72,12 +98,28 @@ export function Specialist() {
   return (
     <div className="space-y-6">
       <section className="space-y-2">
-        <DemoBadge />
+        {source === 'mock' && <DemoBadge />}
         <h1 className="text-3xl font-bold">{t.specialist.title}</h1>
         <p className="text-lg text-slate-700">{t.specialist.intro}</p>
       </section>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 lg:flex-row lg:items-center">
+      {source === 'mock' && (
+        <p className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-amber-900">{t.specialist.apiOffline}</p>
+      )}
+      {uploadMsg && <p className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-slate-800">{uploadMsg}</p>}
+
+      <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 lg:flex-row lg:flex-wrap lg:items-center">
+        <label className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 font-medium">
+          <span className="text-slate-600">{t.specialist.dateLabel}</span>
+          <select value={date} onChange={(e) => setDate(e.target.value)} className="min-h-10 flex-1 bg-transparent focus:outline-none">
+            <option value="all">{t.specialist.allDates}</option>
+            {[...dates].reverse().map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
         <input
           type="search"
           value={query}
@@ -97,7 +139,17 @@ export function Specialist() {
           <input type="checkbox" checked={group} onChange={(e) => setGroup(e.target.checked)} className="h-5 w-5 accent-brand" />
           {t.specialist.groupByDev}
         </label>
-        <button type="button" onClick={exportExcel} className="min-h-12 rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand/90">
+        <input ref={fileRef} type="file" accept=".jsonl,.json,application/jsonl" className="hidden"
+          onChange={(e) => void onUpload(e.target.files?.[0])} />
+        <button
+          type="button"
+          disabled={source === 'mock'}
+          onClick={() => fileRef.current?.click()}
+          className="min-h-12 rounded-xl border border-brand px-4 font-semibold text-brand hover:bg-brand-soft disabled:opacity-50"
+        >
+          ⬆ {t.specialist.upload}
+        </button>
+        <button type="button" onClick={() => void exportExcel()} className="min-h-12 rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand/90">
           ⬇ {t.specialist.download}
         </button>
       </div>

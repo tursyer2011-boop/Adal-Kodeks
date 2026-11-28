@@ -35,7 +35,12 @@ const ru = {
     clear: 'Очистить',
     empty: 'Вставьте текст объявления или нажмите «Пример».',
     notInDemo:
-      'Демо-режим: проверка произвольного текста появится после подключения бэкенда. Нажмите «Пример», чтобы увидеть, как выглядит результат.',
+      'Сервер проверки недоступен, работает демо-режим: проверяются только примеры. Запустите бэкенд (make dev-backend) или нажмите «Пример».',
+    details: 'Цена, площадь и адрес (необязательно)',
+    price: 'Цена из карточки, ₸',
+    area: 'Площадь, м²',
+    address: 'Адрес',
+    apiOffline: 'Сервер проверки недоступен — показаны демо-данные',
   },
 
   risk: {
@@ -75,6 +80,7 @@ const ru = {
     missingTitle: 'Каких сведений не хватает',
     enAdviceNote: 'advice available in RU/KK only',
     notFoundNote: 'Объект с такими реквизитами не найден в реестре. Это не доказывает нарушение — нужно уточнить данные.',
+    syntheticRecord: 'учебная запись реестра (синтетика)',
     status: { ok: 'в порядке', fail: 'нарушен (подтверждено источником)', unknown: 'не удалось подтвердить', na: 'неприменимо' },
   },
 
@@ -155,16 +161,26 @@ const ru = {
     notMatched: 'не сопоставлен',
     empty: 'Ничего не найдено.',
     rows: 'строк',
+    dateLabel: 'Дата',
+    allDates: 'Все даты',
+    upload: 'Загрузить JSONL',
+    uploaded: 'Обработано объявлений: {n}. Строк с ошибками: {e}.',
+    uploadError: 'Не удалось загрузить файл',
+    apiOffline: 'Сервер недоступен — показаны демо-данные, загрузка файлов отключена',
   },
 
   errors: {
     title: 'Где система ошибается',
-    intro: 'Честный разбор качества. Все цифры на этой странице — демо-данные, а не результаты замеров.',
+    intro: 'Честный разбор качества: метрики на валидации и найденные ошибки правил.',
+    demoNote: 'Сервер недоступен: показаны демо-цифры, а не результаты замеров.',
+    liveBadge: 'синтетическая валидация: {n} объявлений, из них {kk} казахских или смешанных',
+    caveat: 'Выборка полностью синтетическая, правила и генератор данных писала одна команда — цифры завышены и не отражают качество на реальных объявлениях.',
+    manualBadge: 'найдено вручную',
     metricsTitle: 'Метрики на валидации',
     compareTitle: 'Наша система и простой поиск по ключевым словам',
     ours: 'Наша система',
     baseline: 'Ключевые слова',
-    examplesTitle: 'Примеры ошибок',
+    examplesTitle: 'Известные ошибки',
     expected: 'Ожидалось',
     got: 'Получено',
     metrics: {
@@ -175,9 +191,10 @@ const ru = {
       f1_kk: 'F1 для казахских текстов',
     },
     reasons: {
-      translit: 'Транслит и казахское написание названия ЖК не сопоставлены с реестром.',
-      paraphrase: 'Перефразированная бронь без ключевого слова «бронь» пропущена.',
-      negation: 'Отрицание («тегін», «ақша алмаймыз») не распознано — ложный флаг.',
+      paraphrase: 'Перефразированная бронь без суммы и слова «оплата» пропущена.',
+      latin: 'Текст целиком латиницей: словари схем оплаты пока только на кириллице.',
+      zero_amount: '«0 тенге» читается как сумма платежа — ложный признак.',
+      unquoted_developer: 'Застройщик без кавычек не распознаётся.',
     },
   },
 
@@ -223,7 +240,12 @@ const kk: Dict = {
     clear: 'Тазалау',
     empty: 'Хабарландыру мәтінін қойыңыз немесе «Мысал» батырмасын басыңыз.',
     notInDemo:
-      'Демо-режим: еркін мәтінді тексеру бэкенд қосылғаннан кейін пайда болады. Нәтиже қалай көрінетінін көру үшін «Мысал» батырмасын басыңыз.',
+      'Тексеру сервері қолжетімсіз, демо-режим жұмыс істейді: тек мысалдар тексеріледі. Бэкендті іске қосыңыз (make dev-backend) немесе «Мысал» батырмасын басыңыз.',
+    details: 'Баға, аудан және мекенжай (міндетті емес)',
+    price: 'Карточкадағы баға, ₸',
+    area: 'Ауданы, м²',
+    address: 'Мекенжай',
+    apiOffline: 'Тексеру сервері қолжетімсіз — демо-деректер көрсетілген',
   },
 
   risk: {
@@ -263,6 +285,7 @@ const kk: Dict = {
     missingTitle: 'Қандай мәліметтер жетіспейді',
     enAdviceNote: 'advice available in RU/KK only',
     notFoundNote: 'Мұндай деректемелері бар нысан тізілімнен табылмады. Бұл бұзушылықты дәлелдемейді — деректерді нақтылау керек.',
+    syntheticRecord: 'тізілімнің оқу жазбасы (синтетика)',
     status: { ok: 'тәртіпте', fail: 'бұзылған (дереккөз растаған)', unknown: 'растау мүмкін болмады', na: 'қолданылмайды' },
   },
 
@@ -343,16 +366,26 @@ const kk: Dict = {
     notMatched: 'салыстырылмады',
     empty: 'Ештеңе табылмады.',
     rows: 'жол',
+    dateLabel: 'Күні',
+    allDates: 'Барлық күндер',
+    upload: 'JSONL жүктеу',
+    uploaded: 'Өңделген хабарландырулар: {n}. Қатесі бар жолдар: {e}.',
+    uploadError: 'Файлды жүктеу мүмкін болмады',
+    apiOffline: 'Сервер қолжетімсіз — демо-деректер көрсетілген, файл жүктеу өшірілген',
   },
 
   errors: {
     title: 'Жүйе қай жерде қателеседі',
-    intro: 'Сапаны адал талдау. Бұл беттегі барлық сандар — өлшеу нәтижелері емес, демо-деректер.',
+    intro: 'Сапаны адал талдау: валидациядағы метрикалар және ережелердің табылған қателері.',
+    demoNote: 'Сервер қолжетімсіз: өлшеу нәтижелері емес, демо-сандар көрсетілген.',
+    liveBadge: 'синтетикалық валидация: {n} хабарландыру, оның ішінде {kk} қазақша немесе аралас',
+    caveat: 'Іріктеме толығымен синтетикалық, ережелер мен деректер генераторын бір команда жазды — сандар асыра көрсетілген және нақты хабарландырулардағы сапаны көрсетпейді.',
+    manualBadge: 'қолмен табылды',
     metricsTitle: 'Валидациядағы метрикалар',
     compareTitle: 'Біздің жүйе және кілт сөздер бойынша қарапайым іздеу',
     ours: 'Біздің жүйе',
     baseline: 'Кілт сөздер',
-    examplesTitle: 'Қате мысалдары',
+    examplesTitle: 'Белгілі қателер',
     expected: 'Күтілген',
     got: 'Алынған',
     metrics: {
@@ -363,9 +396,10 @@ const kk: Dict = {
       f1_kk: 'Қазақша мәтіндер үшін F1',
     },
     reasons: {
-      translit: 'ТК атауының транслиті мен қазақша жазылуы тізіліммен салыстырылмады.',
-      paraphrase: '«Бронь» сөзі жоқ, басқаша айтылған бронь өткізіліп жіберілді.',
-      negation: 'Терістеу («тегін», «ақша алмаймыз») танылмады — жалған белгі.',
+      paraphrase: 'Сомасыз және «төлем» сөзінсіз басқаша айтылған бронь өткізіліп жіберілді.',
+      latin: 'Мәтін толығымен латынша: төлем схемаларының сөздіктері әзірге тек кириллицада.',
+      zero_amount: '«0 теңге» төлем сомасы ретінде оқылады — жалған белгі.',
+      unquoted_developer: 'Тырнақшасыз жазылған құрылыс салушы танылмайды.',
     },
   },
 
@@ -409,7 +443,12 @@ const en: Dict = {
     clear: 'Clear',
     empty: 'Paste a listing or press “Example”.',
     notInDemo:
-      'Demo mode: checking arbitrary text will be available once the backend is connected. Press “Example” to see what a result looks like.',
+      'The checking server is unavailable, demo mode: only examples can be checked. Start the backend (make dev-backend) or press “Example”.',
+    details: 'Price, area and address (optional)',
+    price: 'Listing price, ₸',
+    area: 'Area, m²',
+    address: 'Address',
+    apiOffline: 'Checking server unavailable — showing demo data',
   },
 
   risk: {
@@ -449,6 +488,7 @@ const en: Dict = {
     missingTitle: 'Missing information',
     enAdviceNote: 'advice available in RU/KK only',
     notFoundNote: 'No property with these details was found in the registry. This does not prove a violation — the details need clarifying.',
+    syntheticRecord: 'training registry record (synthetic)',
     status: { ok: 'OK', fail: 'violated (confirmed by source)', unknown: 'could not confirm', na: 'not applicable' },
   },
 
@@ -529,16 +569,26 @@ const en: Dict = {
     notMatched: 'not matched',
     empty: 'Nothing found.',
     rows: 'rows',
+    dateLabel: 'Date',
+    allDates: 'All dates',
+    upload: 'Upload JSONL',
+    uploaded: 'Listings processed: {n}. Rows with errors: {e}.',
+    uploadError: 'Could not upload the file',
+    apiOffline: 'Server unavailable — showing demo data, uploads disabled',
   },
 
   errors: {
     title: 'Where the system fails',
-    intro: 'An honest look at quality. All numbers on this page are demo data, not measured results.',
+    intro: 'An honest look at quality: validation metrics and known rule errors.',
+    demoNote: 'Server unavailable: showing demo numbers, not measured results.',
+    liveBadge: 'synthetic validation: {n} listings, {kk} of them Kazakh or mixed',
+    caveat: 'The dataset is fully synthetic and the rules and data generator were written by the same team — the numbers are inflated and do not reflect quality on real listings.',
+    manualBadge: 'found manually',
     metricsTitle: 'Validation metrics',
     compareTitle: 'Our system vs simple keyword search',
     ours: 'Our system',
     baseline: 'Keywords',
-    examplesTitle: 'Error examples',
+    examplesTitle: 'Known errors',
     expected: 'Expected',
     got: 'Got',
     metrics: {
@@ -549,9 +599,10 @@ const en: Dict = {
       f1_kk: 'F1 on Kazakh texts',
     },
     reasons: {
-      translit: 'Transliterated / Kazakh spelling of the complex name was not matched to the registry.',
-      paraphrase: 'A paraphrased booking without the word “booking” was missed.',
-      negation: 'Negation (“free”, “we take no money”) was not recognised — false flag.',
+      paraphrase: 'A paraphrased booking with no amount and no word “payment” was missed.',
+      latin: 'Text fully in Latin script: payment-scheme dictionaries are Cyrillic only for now.',
+      zero_amount: '“0 tenge” is read as a payment amount — false flag.',
+      unquoted_developer: 'A developer name without quotes is not recognised.',
     },
   },
 

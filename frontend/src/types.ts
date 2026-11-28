@@ -92,6 +92,8 @@ export interface RegistryRecord {
   valid_from: string
   valid_to: string | null
   source_ref: string
+  /** учебная (синтетическая) запись, не реальный объект */
+  synthetic?: boolean
 }
 
 /** Строка market_prices.csv (подмножество). */
@@ -103,6 +105,19 @@ export interface MarketPrice {
 
 export type MissingKey = 'complex_name' | 'address' | 'building' | 'basis_document' | 'full_price'
 
+/** Откуда пришли данные: реальный API или моки (API недоступен). */
+export type DataSource = 'api' | 'mock'
+
+/** Что можно передать на проверку. */
+export interface CheckInput {
+  text: string
+  price_kzt?: number | null
+  area_m2?: number | null
+  address?: string | null
+  district_id?: string | null
+  date?: string | null
+}
+
 /** То, что api.ts отдаёт экрану результата. */
 export interface CheckResult {
   listing: Listing
@@ -110,6 +125,7 @@ export interface CheckResult {
   registry: RegistryRecord | null
   price: MarketPrice | null
   missing: MissingKey[]
+  source: DataSource
 }
 
 export interface SpecialistRow {
@@ -129,5 +145,26 @@ export interface ErrorExample {
   listing_text: string
   expected: string
   got: string
-  reason_key: 'translit' | 'paraphrase' | 'negation'
+  reason_key: 'paraphrase' | 'latin' | 'zero_amount' | 'unquoted_developer'
+}
+
+export interface MetricsView {
+  metrics: MetricPair[]
+  errors: ErrorExample[]
+  source: DataSource
+  n?: number
+  nKk?: number
+  syntheticShare?: number
+}
+
+export interface SpecialistData {
+  rows: SpecialistRow[]
+  dates: string[]
+  source: DataSource
+}
+
+export interface BatchResult {
+  processed: number
+  errors: string[]
+  risk_counts: Record<Risk, number>
 }

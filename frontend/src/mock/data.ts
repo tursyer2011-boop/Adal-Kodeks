@@ -514,9 +514,10 @@ export const demoMetrics: MetricPair[] = [
   { key: 'f1_kk', ours: 0.72, baseline: 0.34 },
 ]
 
-/** ДЕМО-примеры ошибок. */
-export const demoErrors: ErrorExample[] = [
-  { listing_text: 'Батыс парк ЖК, 2 кезек, пәтерлер сатылады', expected: 'matched', got: 'insufficient_data', reason_key: 'translit' },
-  { listing_text: 'Закрепим квартиру за вами за символическую сумму до старта продаж', expected: 'early_booking', got: '—', reason_key: 'paraphrase' },
-  { listing_text: 'Бронь жасау тегін, ақша алмаймыз', expected: '—', got: 'early_booking', reason_key: 'negation' },
+/** Известные ошибки правил: найдены вручную на фразах, которых нет в данных (см. README). */
+export const knownErrors: ErrorExample[] = [
+  { listing_text: 'Закрепим квартиру за вами до старта продаж', expected: 'early_booking', got: '—', reason_key: 'paraphrase' },
+  { listing_text: 'ZhK Demo Zhuldyz korpus 1, bron 300 000 tg', expected: 'early_booking', got: '—', reason_key: 'latin' },
+  { listing_text: 'Бронь — 0 тенге. ДДУ.', expected: '—', got: 'early_booking', reason_key: 'zero_amount' },
+  { listing_text: 'Застройщик ТОО Иной Строй, продажа по ДДУ', expected: 'developer_mismatch', got: '—', reason_key: 'unquoted_developer' },
 ]

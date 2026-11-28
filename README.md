@@ -15,7 +15,7 @@
 | API | `backend/api/` (FastAPI) | `/check`, `/batch`, `/specialist`, `/registry`, `/metrics` |
 | Метрики | `backend/adal/eval.py` → `data/metrics.json` | сравнение с базовым вариантом на ключевых словах |
 | Данные | `data/` | реестр из открытых источников, синтетические объявления с разметкой, JSON-схемы |
-| Интерфейс | `frontend/` | работает на моках, к API пока не подключён |
+| Интерфейс | `frontend/` | подключён к API (`VITE_API_URL`, по умолчанию http://localhost:8000); если API недоступен, показывает демо-данные с пометкой |
 
 ## Как запустить
 
@@ -27,7 +27,7 @@ make test           # 44 теста pytest
 make predict        # adal check в Docker на data/listings_val.jsonl -> data/predictions_val.jsonl + validate
 make predict-local  # то же без Docker
 make dev-backend    # API: http://localhost:8000/docs
-make dev-frontend   # интерфейс: http://localhost:5173
+make dev-frontend   # интерфейс: http://localhost:5173 (нужен запущенный dev-backend)
 make validate       # проверка данных в data/
 ```
 
@@ -57,6 +57,7 @@ py -3.12 -m venv .venv
 | `GET /specialist` | таблица «Объявления для проверки» за день (`?date=`, `?group_by_developer=true`, `?q=`), отсортирована по риску |
 | `GET /registry` | ЖК со статусами, датой сверки и `source_ref` |
 | `GET /metrics` | содержимое `data/metrics.json` |
+| `GET /examples` | примеры объявлений для кнопки «Пример» (DEMO-01 и по одному на уровень риска) |
 
 CORS открыт для `http://localhost:5173`. Пока не загружен свой файл, `/specialist` показывает демо-набор (синтетическая валидация).
 

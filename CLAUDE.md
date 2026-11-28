@@ -9,8 +9,9 @@
 
 ```
 frontend/          веб-интерфейс (Vite + React + TS + Tailwind + react-router + xlsx)
-  src/api.ts       ЕДИНСТВЕННЫЙ слой доступа к данным (сейчас моки → потом реальный API)
-  src/mock/data.ts все моковые данные (формат выхода по ТЗ 5.2)
+  src/api.ts       ЕДИНСТВЕННЫЙ слой доступа к данным: fetch к backend/api (VITE_API_URL),
+                   при недоступности API — демо-данные из src/mock (source = 'mock')
+  src/mock/data.ts демо-данные на случай недоступного API (формат выхода по ТЗ 5.2)
   src/i18n.ts      все тексты интерфейса RU / KK / EN
   src/types.ts     типы входа/выхода по ТЗ
   src/codex.ts     отображение результата в 9 пунктов «Кодекса» (только представление)

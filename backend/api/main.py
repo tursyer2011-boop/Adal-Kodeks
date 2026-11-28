@@ -102,6 +102,14 @@ def health() -> dict:
             "specialist_rows": len(STORE)}
 
 
+def _missing_ui(pred: dict, ctx) -> list[str]:
+    """Недостающие сведения для экрана покупателя (ключи совпадают с frontend MissingKey)."""
+    out = list(ctx.missing)
+    if pred["match_status"] == "matched" and pred["construction_scope"] != "completed"             and ctx.basis_status not in ("permit", "guarantee", "confirmed_absent"):
+        out.append("basis_document")
+    return out
+
+
 @app.post("/check")
 def check_listing(req: CheckRequest) -> dict:
     listing = {
@@ -128,6 +136,9 @@ def check_listing(req: CheckRequest) -> dict:
             "synthetic": cx.synthetic,
         },
         "missing": ctx.missing,
+        "missing_ui": _missing_ui(pred, ctx),
+        "price": None if not ctx.median else {"district_id": ctx.district_id, "month": ctx.month,
+                                              "median_kzt_m2": ctx.median},
         "message": COMPLETED_MESSAGE_RU if pred["construction_scope"] == "completed" else None,
         "listing": listing,
     }
@@ -200,6 +211,8 @@ def specialist(date_: str | None = Query(None, alias="date", description="YYYY-M
         "quote": _quote(r["prediction"]),
         "date": r["listing"]["date"],
         "text": r["listing"]["text"],
+        "listing": r["listing"],
+        "prediction": r["prediction"],
         "match_status": r["prediction"]["match_status"],
     } for r in rows]
     result: dict = {"date": None if all_dates else day, "available_dates": dates, "count": len(table), "rows": table}
@@ -234,6 +247,39 @@ def registry(include_synthetic: bool = True) -> dict:
             "periods": len(c.records), "synthetic": c.synthetic,
         })
     return {"count": len(items), "items": items}
+
+
+def _examples() -> list[dict]:
+    """Примеры для кнопки «Пример»: DEMO-01 и по одному объявлению каждого уровня риска (RU и KK)."""
+    out, seen = [], set()
+    for split in ("train", "val"):
+        lp, gp = DATA / f"listings_{split}.jsonl", DATA / f"labels_{split}.jsonl"
+        if not lp.exists() or not gp.exists():
+            continue
+        gold = {json.loads(x)["listing_id"]: json.loads(x) for x in gp.read_text(encoding="utf-8").splitlines() if x.strip()}
+        for line in lp.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            l = json.loads(line)
+            g = gold.get(l["listing_id"])
+            if not g:
+                continue
+            key = "demo" if l["listing_id"] == "DEMO-01" else (g["risk"], g["lang"] if g["lang"] != "mixed" else "kk")
+            if key in seen:
+                continue
+            seen.add(key)
+            demo = l["listing_id"] == "DEMO-01"
+            rank = ["green", "yellow", "insufficient_data", "not_applicable", "red"].index(g["risk"])
+            out.append(((0, 0) if demo else (1 + (g["lang"] != "ru"), rank), l))
+    return [l for _, l in sorted(out, key=lambda t: t[0])]
+
+
+EXAMPLES = _examples()
+
+
+@app.get("/examples")
+def examples() -> dict:
+    return {"count": len(EXAMPLES), "items": EXAMPLES}
 
 
 @app.get("/metrics")

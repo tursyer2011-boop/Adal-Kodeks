@@ -17,7 +17,7 @@ DATA = Path(__file__).resolve().parents[2] / "data"
 def client(tmp_path_factory):
     d = tmp_path_factory.mktemp("data")
     for name in ("registry.csv", "registry_synthetic.csv", "market_prices.csv", "market_prices_synthetic.csv",
-                 "listings_val.jsonl"):
+                 "listings_val.jsonl", "labels_val.jsonl", "listings_train.jsonl", "labels_train.jsonl"):
         shutil.copy(DATA / name, d / name)
     mp = pytest.MonkeyPatch()
     mp.setenv("ADAL_DATA", str(d))
@@ -111,3 +111,16 @@ def test_metrics_missing_then_present(client, tmp_path):
 def test_cors_for_frontend(client):
     r = client.options("/check", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"})
     assert r.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_examples_and_check_extras(client, tmp_path):
+    ex = client.get("/examples").json()
+    assert ex["count"] >= 1
+    body = client.post("/check", json={"text": "ЖК Демо Жағалау, блок Б, 11 мкр. Полная цена 14 900 000 тенге.",
+                                       "price_kzt": 14900000, "area_m2": 50, "date": "2026-11-20"}).json()
+    assert body["price"] == {"district_id": "aktau-11", "month": "2026-11", "median_kzt_m2": 400000}
+    assert "price_anomaly" in body["prediction"]["flags"]
+    orman = client.post("/check", json={"text": "ЖК Демо Орман, корпус 1, 14 мкр.", "date": "2026-11-20"}).json()
+    assert "basis_document" in orman["missing_ui"]
+    rows = client.get("/specialist", params={"all_dates": True}).json()["rows"]
+    assert all("prediction" in r and "listing" in r for r in rows)
