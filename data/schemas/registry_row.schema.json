@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Строка registry.csv (ТЗ 5.1, 6.1); пустые ячейки CSV = пустая строка",
+  "type": "object",
+  "required": [
+    "complex_id",
+    "name_variants",
+    "address",
+    "land_plot",
+    "building",
+    "developer",
+    "developer_bin",
+    "construction_status",
+    "basis_status",
+    "valid_from",
+    "valid_to",
+    "source_ref",
+    "document_ref",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "complex_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name_variants": {
+      "type": "string",
+      "minLength": 1,
+      "description": "варианты названия через |"
+    },
+    "address": {
+      "type": "string"
+    },
+    "land_plot": {
+      "type": "string"
+    },
+    "building": {
+      "type": "string"
+    },
+    "developer": {
+      "type": "string"
+    },
+    "developer_bin": {
+      "type": "string",
+      "pattern": "^(\\d{12})?$"
+    },
+    "construction_status": {
+      "enum": [
+        "building",
+        "problem",
+        "completed",
+        "unknown"
+      ]
+    },
+    "basis_status": {
+      "enum": [
+        "permit",
+        "guarantee",
+        "confirmed_absent",
+        "unknown"
+      ]
+    },
+    "valid_from": {
+      "type": "string",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+      "description": "пусто = открытое начало"
+    },
+    "valid_to": {
+      "type": "string",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+      "description": "пусто = открытый период"
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ссылка на источник и дата обращения"
+    },
+    "document_ref": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

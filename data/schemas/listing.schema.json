@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Listing (строка listings_*.jsonl, ТЗ 5.1)",
+  "type": "object",
+  "required": [
+    "listing_id",
+    "source",
+    "date",
+    "text",
+    "price_kzt",
+    "area_m2",
+    "address_raw",
+    "district_id"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "listing_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "price_kzt": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "area_m2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "address_raw": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "district_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
