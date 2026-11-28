@@ -14,11 +14,13 @@ else
 endif
 PY := $(VENV_BIN)/python
 
-.PHONY: help setup setup-backend setup-frontend test predict docker-build dev-backend dev-frontend
+.PHONY: help setup setup-backend setup-frontend test predict docker-build dev-backend dev-frontend validate data-synthetic
 
 help:
 	@echo "make setup        - установить зависимости бэка и фронта"
 	@echo "make test         - запустить тесты бэка"
+	@echo "make validate     - проверить данные в data/ (схемы, цитаты, реестр)"
+	@echo "make data-synthetic - пересоздать синтетические объявления и разметку"
 	@echo "make predict      - запустить CLI в Docker на data/"
 	@echo "make dev-backend  - запустить API бэка (uvicorn)"
 	@echo "make dev-frontend - запустить фронт"
@@ -66,3 +68,10 @@ dev-backend:
 dev-frontend:
 	@if [ ! -f frontend/package.json ]; then echo "[dev-frontend] фронт ещё не инициализирован (нет frontend/package.json) — пропускаю."; exit 0; fi
 	cd frontend && npm run dev
+
+validate:
+	$(PY_BOOT) data/scripts/validate_data.py
+
+data-synthetic:
+	$(PY_BOOT) data/scripts/generate_synthetic.py
+	$(PY_BOOT) data/scripts/validate_data.py
