@@ -70,8 +70,8 @@ predict-local:
 	$(PY) -m adal.cli validate --listings data/listings_val.jsonl --predictions data/predictions_val.jsonl
 
 dev-backend:
-	@if [ ! -f backend/adal/api.py ]; then echo "[dev-backend] API ещё не реализован (backend/adal/api.py) — пропускаю."; exit 0; fi
-	cd backend && ../$(VENV_BIN)/uvicorn adal.api:app --reload
+	@if [ ! -x "$(PY)" ] && [ ! -f "$(PY).exe" ]; then echo "[dev-backend] нет backend/.venv — сначала make setup"; exit 0; fi
+	cd backend && ../$(PY) -m uvicorn api.main:app --reload --port 8000
 
 dev-frontend:
 	@if [ ! -f frontend/package.json ]; then echo "[dev-frontend] фронт ещё не инициализирован (нет frontend/package.json) — пропускаю."; exit 0; fi

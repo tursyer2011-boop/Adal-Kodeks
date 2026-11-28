@@ -1,0 +1,244 @@
+"""HTTP API Adal Kodeks (FastAPI). Данные — только файлы в data/, без БД.
+
+Запуск (из backend/):
+    py -3.12 -m uvicorn api.main:app --reload --port 8000
+Переменные окружения:
+    ADAL_DATA      каталог данных (по умолчанию ../data)
+    ADAL_REGISTRY  файлы реестра через «;» (по умолчанию все data/registry*.csv)
+    ADAL_PRICES    файлы медиан через «;» (по умолчанию все data/market_prices*.csv)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import uuid
+from datetime import date, datetime
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from adal.pipeline import check
+from adal.registry import Prices, Registry
+from adal.risk import COMPLETED_MESSAGE_RU
+
+from .codex import build_codex
+
+DATA = Path(os.environ.get("ADAL_DATA", Path(__file__).resolve().parents[2] / "data"))
+BATCHES = DATA / "batches"
+RISK_ORDER = ["red", "yellow", "insufficient_data", "green", "not_applicable"]
+
+
+def _files(env: str, pattern: str) -> list[Path]:
+    if os.environ.get(env):
+        return [Path(p) for p in os.environ[env].split(";") if p]
+    return sorted(DATA.glob(pattern))
+
+
+REGISTRY = Registry.load(_files("ADAL_REGISTRY", "registry*.csv"))
+PRICES = Prices.load(_files("ADAL_PRICES", "market_prices*.csv"))
+
+# строки таблицы специалиста: {"listing":…, "prediction":…, "complex_name":…, "developer":…}
+STORE: dict[str, dict] = {}
+
+app = FastAPI(title="Adal Kodeks API", version="0.1.0",
+              description="Приоритет проверки объявлений о продаже квартир в новостройках Актау")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _row(listing: dict, pred: dict) -> dict:
+    cx = REGISTRY.get(pred["complex_id"]) if pred["complex_id"] else None
+    return {"listing": listing, "prediction": pred,
+            "complex_name": cx.display_name if cx else None,
+            "developer": cx.developer if cx and cx.developer else None}
+
+
+def _load_store() -> None:
+    files = sorted(BATCHES.glob("*.jsonl")) if BATCHES.exists() else []
+    if files:
+        for f in files:
+            for line in f.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    STORE[r["listing"]["listing_id"]] = _row(r["listing"], r["prediction"])
+        return
+    demo = DATA / "listings_val.jsonl"  # демо-набор (синтетика), пока не загружен свой файл
+    if demo.exists():
+        for line in demo.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                l = json.loads(line)
+                pred, _ = check(l, REGISTRY, PRICES)
+                STORE[l["listing_id"]] = _row(l, pred)
+
+
+_load_store()
+
+
+# ------------------------------------------------------------------ модели
+
+class CheckRequest(BaseModel):
+    text: str = Field(min_length=1, description="Текст объявления")
+    price_kzt: float | None = Field(None, gt=0)
+    area_m2: float | None = Field(None, gt=0)
+    address: str | None = None
+    district_id: str | None = None
+    date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    listing_id: str | None = None
+
+
+# ------------------------------------------------------------------ эндпоинты
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "registry_objects": len(REGISTRY.complexes), "price_rows": len(PRICES.rows),
+            "specialist_rows": len(STORE)}
+
+
+@app.post("/check")
+def check_listing(req: CheckRequest) -> dict:
+    listing = {
+        "listing_id": req.listing_id or f"web-{uuid.uuid4().hex[:8]}",
+        "source": "web",
+        "date": req.date or date.today().isoformat(),
+        "text": req.text,
+        "price_kzt": req.price_kzt,
+        "area_m2": req.area_m2,
+        "address_raw": req.address,
+        "district_id": req.district_id,
+    }
+    pred, ctx = check(listing, REGISTRY, PRICES)
+    cx = ctx.complex
+    return {
+        "prediction": pred,
+        "codex": build_codex(pred, ctx, listing),
+        "object": None if not cx else {
+            "complex_id": cx.complex_id, "name": cx.display_name, "developer": cx.developer or None,
+            "construction_status": ctx.construction_status, "basis_status": ctx.basis_status,
+            "source_ref": ctx.record.source_ref if ctx.record else None,
+            "valid_from": ctx.record.valid_from if ctx.record else None,
+            "valid_to": ctx.record.valid_to if ctx.record else None,
+            "synthetic": cx.synthetic,
+        },
+        "missing": ctx.missing,
+        "message": COMPLETED_MESSAGE_RU if pred["construction_scope"] == "completed" else None,
+        "listing": listing,
+    }
+
+
+@app.post("/batch")
+async def batch(file: UploadFile = File(..., description="JSONL в формате listings_*.jsonl (ТЗ 5.1)")) -> dict:
+    raw = (await file.read()).decode("utf-8-sig")
+    rows, errors = [], []
+    for n, line in enumerate(raw.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            l = json.loads(line)
+            for k in ("listing_id", "date", "text"):
+                if not l.get(k):
+                    raise ValueError(f"нет поля {k}")
+            l.setdefault("source", "upload")
+            for k in ("price_kzt", "area_m2", "address_raw", "district_id"):
+                l.setdefault(k, None)
+        except (json.JSONDecodeError, ValueError) as e:
+            errors.append(f"строка {n}: {e}")
+            continue
+        pred, _ = check(l, REGISTRY, PRICES)
+        rows.append({"listing": l, "prediction": pred})
+    if not rows:
+        raise HTTPException(400, {"message": "нет корректных строк", "errors": errors[:50]})
+
+    BATCHES.mkdir(parents=True, exist_ok=True)
+    out = BATCHES / f"batch-{datetime.now().strftime('%Y%m%d-%H%M%S')}.jsonl"
+    with out.open("w", encoding="utf-8", newline="\n") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    if not any(k.startswith("batch-") for k in [p.name for p in BATCHES.glob("*.jsonl") if p != out]):
+        STORE.clear()  # первая собственная загрузка заменяет демо-набор
+    for r in rows:
+        STORE[r["listing"]["listing_id"]] = _row(r["listing"], r["prediction"])
+
+    counts = {k: 0 for k in RISK_ORDER}
+    for r in rows:
+        counts[r["prediction"]["risk"]] += 1
+    return {"processed": len(rows), "errors": errors[:50], "risk_counts": counts, "saved_to": out.name,
+            "predictions": [r["prediction"] for r in rows]}
+
+
+def _quote(pred: dict) -> str | None:
+    return next((e["quote"] for e in pred["evidence"] if e["type"] == "text"), None)
+
+
+@app.get("/specialist")
+def specialist(date_: str | None = Query(None, alias="date", description="YYYY-MM-DD; по умолчанию последняя дата"),
+               group_by_developer: bool = False, q: str | None = None, all_dates: bool = False) -> dict:
+    rows = list(STORE.values())
+    dates = sorted({r["listing"]["date"] for r in rows})
+    day = date_ or (dates[-1] if dates else None)
+    if not all_dates and day:
+        rows = [r for r in rows if r["listing"]["date"] == day]
+    if q:
+        ql = q.lower()
+        rows = [r for r in rows if any(ql in (s or "").lower() for s in
+                                       (r["complex_name"], r["developer"], r["listing"]["text"], r["listing"].get("address_raw")))]
+    rows.sort(key=lambda r: (RISK_ORDER.index(r["prediction"]["risk"]), r["listing"]["listing_id"]))
+    table = [{
+        "listing_id": r["listing"]["listing_id"],
+        "risk": r["prediction"]["risk"],
+        "complex_id": r["prediction"]["complex_id"],
+        "complex_name": r["complex_name"],
+        "developer": r["developer"],
+        "flags": r["prediction"]["flags"],
+        "quote": _quote(r["prediction"]),
+        "date": r["listing"]["date"],
+        "text": r["listing"]["text"],
+        "match_status": r["prediction"]["match_status"],
+    } for r in rows]
+    result: dict = {"date": None if all_dates else day, "available_dates": dates, "count": len(table), "rows": table}
+    if group_by_developer:
+        groups: dict[str, list] = {}
+        for t in table:
+            groups.setdefault(t["developer"] or "Застройщик не определён", []).append(t)
+        result["groups"] = [{"developer": k, "count": len(v), "rows": v} for k, v in groups.items()]
+    return result
+
+
+_ACCESS = re.compile(r"(?:обращени\w*|поиск|synthetic,)\s*(\d{4}-\d{2}-\d{2})")
+
+
+@app.get("/registry")
+def registry(include_synthetic: bool = True) -> dict:
+    today = date.today().isoformat()
+    items = []
+    for c in REGISTRY:
+        if c.synthetic and not include_synthetic:
+            continue
+        rec = c.record_at(today) or (c.records[-1] if c.records else None)
+        m = _ACCESS.search(rec.source_ref) if rec else None
+        items.append({
+            "complex_id": c.complex_id, "name": c.display_name, "names": c.names,
+            "developer": c.developer or None,
+            "construction_status": rec.construction_status if rec else "unknown",
+            "basis_status": rec.basis_status if rec else "unknown",
+            "valid_from": rec.valid_from if rec else None, "valid_to": rec.valid_to if rec else None,
+            "source_ref": rec.source_ref if rec else None,
+            "checked_at": m.group(1) if m else None,
+            "periods": len(c.records), "synthetic": c.synthetic,
+        })
+    return {"count": len(items), "items": items}
+
+
+@app.get("/metrics")
+def metrics() -> dict:
+    p = DATA / "metrics.json"
+    if not p.exists():
+        raise HTTPException(404, "metrics.json ещё не посчитан: py -3.12 -m adal.eval")
+    return json.loads(p.read_text(encoding="utf-8"))

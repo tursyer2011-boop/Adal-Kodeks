@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 adal = "adal.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["adal*"]
+include = ["adal*", "api*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
