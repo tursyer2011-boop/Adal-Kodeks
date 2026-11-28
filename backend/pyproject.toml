@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adal"
+version = "0.0.1"
+description = "Adal Kodeks: проверка объявлений о новостройках Актау"
+requires-python = ">=3.12"
+
+[project.scripts]
+adal = "adal.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["adal*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

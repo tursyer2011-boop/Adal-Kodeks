@@ -1,0 +1,6 @@
+pydantic
+rapidfuzz
+openpyxl
+pytest
+fastapi
+uvicorn

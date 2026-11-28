@@ -1,0 +1,68 @@
+# Adal Kodeks — Makefile
+# Требуется GNU make. На Windows запускать из Git Bash / WSL.
+
+SHELL := /bin/bash
+IMAGE := adal-kodeks
+DATA  := $(CURDIR)/data
+
+ifeq ($(OS),Windows_NT)
+  VENV_BIN := backend/.venv/Scripts
+  PY_BOOT  := py -3.12
+else
+  VENV_BIN := backend/.venv/bin
+  PY_BOOT  := python3.12
+endif
+PY := $(VENV_BIN)/python
+
+.PHONY: help setup setup-backend setup-frontend test predict docker-build dev-backend dev-frontend
+
+help:
+	@echo "make setup        - установить зависимости бэка и фронта"
+	@echo "make test         - запустить тесты бэка"
+	@echo "make predict      - запустить CLI в Docker на data/"
+	@echo "make dev-backend  - запустить API бэка (uvicorn)"
+	@echo "make dev-frontend - запустить фронт"
+
+setup: setup-backend setup-frontend
+
+setup-backend:
+	@if [ ! -d backend/.venv ]; then \
+	  $(PY_BOOT) -m venv backend/.venv 2>/dev/null || python3 -m venv backend/.venv || python -m venv backend/.venv; \
+	fi
+	$(PY) -m pip install --upgrade pip
+	$(PY) -m pip install -r backend/requirements.txt -e backend
+
+setup-frontend:
+	@if [ -f frontend/package.json ]; then \
+	  cd frontend && npm install; \
+	else \
+	  echo "[setup-frontend] frontend/package.json ещё нет — фронт не инициализирован, пропускаю."; \
+	fi
+
+test:
+	@if [ ! -x "$(PY)" ] && [ ! -f "$(PY).exe" ]; then echo "[test] нет backend/.venv — сначала make setup"; exit 0; fi
+	cd backend && ../$(PY) -m pytest -q
+
+docker-build:
+	docker build -t $(IMAGE) backend
+
+predict:
+	@if ! command -v docker >/dev/null 2>&1; then echo "[predict] docker не установлен — установите Docker Desktop."; exit 0; fi
+	@if [ ! -f data/listings.json ] || [ ! -f data/registry.json ] || [ ! -f data/prices.json ]; then \
+	  echo "[predict] в data/ нет входных файлов (listings.json, registry.json, prices.json) — пропускаю."; exit 0; \
+	fi
+	$(MAKE) docker-build
+	mkdir -p data/output
+	docker run --rm -v "$(DATA):/data" $(IMAGE) check \
+	  --listings /data/listings.json \
+	  --registry /data/registry.json \
+	  --prices /data/prices.json \
+	  --out /data/output/predictions.json
+
+dev-backend:
+	@if [ ! -f backend/adal/api.py ]; then echo "[dev-backend] API ещё не реализован (backend/adal/api.py) — пропускаю."; exit 0; fi
+	cd backend && ../$(VENV_BIN)/uvicorn adal.api:app --reload
+
+dev-frontend:
+	@if [ ! -f frontend/package.json ]; then echo "[dev-frontend] фронт ещё не инициализирован (нет frontend/package.json) — пропускаю."; exit 0; fi
+	cd frontend && npm run dev
