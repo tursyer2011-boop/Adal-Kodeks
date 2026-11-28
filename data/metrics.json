@@ -1,0 +1,239 @@
+{
+  "generated_at": "2026-11-28T17:26:03",
+  "split": "val",
+  "n": 53,
+  "n_kk_mixed": 27,
+  "synthetic_share": 1.0,
+  "llm": "не используется (только правила)",
+  "metrics": {
+    "all": {
+      "ours": {
+        "n": 53,
+        "match_accuracy": 1.0,
+        "recall_red": 1.0,
+        "fpr_red": 0.0,
+        "macro_f1_flags": 1.0,
+        "weighted_f1_risk": 1.0,
+        "risk_accuracy": 1.0,
+        "f1_by_risk": {
+          "red": 1.0,
+          "yellow": 1.0,
+          "green": 1.0,
+          "insufficient_data": 1.0,
+          "not_applicable": 1.0
+        },
+        "f1_by_flag": {
+          "no_permit": 1.0,
+          "unknown_object": 1.0,
+          "preliminary_contract": 1.0,
+          "early_booking": 1.0,
+          "direct_installment": 1.0,
+          "share_scheme": 1.0,
+          "developer_mismatch": 1.0,
+          "price_anomaly": 1.0,
+          "completed": 1.0
+        }
+      },
+      "baseline": {
+        "n": 53,
+        "match_accuracy": 0.2264,
+        "recall_red": 0.3333,
+        "fpr_red": 0.0,
+        "macro_f1_flags": 0.4503,
+        "weighted_f1_risk": 0.4659,
+        "risk_accuracy": 0.4717,
+        "f1_by_risk": {
+          "red": 0.5,
+          "yellow": 0.5143,
+          "green": 0.3077,
+          "insufficient_data": 0.4737,
+          "not_applicable": 0.5
+        },
+        "f1_by_flag": {
+          "no_permit": 0.4286,
+          "unknown_object": 0.0,
+          "preliminary_contract": 0.8333,
+          "early_booking": 0.7778,
+          "direct_installment": 1.0,
+          "share_scheme": 0.0,
+          "developer_mismatch": 0.0,
+          "price_anomaly": 0.7273,
+          "completed": 0.2857
+        }
+      }
+    },
+    "kk_mixed": {
+      "ours": {
+        "n": 27,
+        "match_accuracy": 1.0,
+        "recall_red": 1.0,
+        "fpr_red": 0.0,
+        "macro_f1_flags": 1.0,
+        "weighted_f1_risk": 1.0,
+        "risk_accuracy": 1.0,
+        "f1_by_risk": {
+          "red": 1.0,
+          "yellow": 1.0,
+          "green": 1.0,
+          "insufficient_data": 1.0,
+          "not_applicable": 1.0
+        },
+        "f1_by_flag": {
+          "no_permit": 1.0,
+          "unknown_object": 1.0,
+          "preliminary_contract": 1.0,
+          "early_booking": 1.0,
+          "direct_installment": 1.0,
+          "share_scheme": 1.0,
+          "developer_mismatch": 1.0,
+          "price_anomaly": 1.0,
+          "completed": 1.0
+        }
+      },
+      "baseline": {
+        "n": 27,
+        "match_accuracy": 0.2593,
+        "recall_red": 0.5,
+        "fpr_red": 0.0,
+        "macro_f1_flags": 0.4735,
+        "weighted_f1_risk": 0.5147,
+        "risk_accuracy": 0.5185,
+        "f1_by_risk": {
+          "red": 0.6667,
+          "yellow": 0.5,
+          "green": 0.0,
+          "insufficient_data": 0.5882,
+          "not_applicable": 0.6667
+        },
+        "f1_by_flag": {
+          "no_permit": 0.5,
+          "unknown_object": 0.0,
+          "preliminary_contract": 0.8333,
+          "early_booking": 0.8571,
+          "direct_installment": 1.0,
+          "share_scheme": 0.0,
+          "developer_mismatch": 0.0,
+          "price_anomaly": 0.5714,
+          "completed": 0.5
+        }
+      }
+    },
+    "ru": {
+      "ours": {
+        "n": 26,
+        "match_accuracy": 1.0,
+        "recall_red": 1.0,
+        "fpr_red": 0.0,
+        "macro_f1_flags": 1.0,
+        "weighted_f1_risk": 1.0,
+        "risk_accuracy": 1.0,
+        "f1_by_risk": {
+          "red": 1.0,
+          "yellow": 1.0,
+          "green": 1.0,
+          "insufficient_data": 1.0,
+          "not_applicable": 1.0
+        },
+        "f1_by_flag": {
+          "no_permit": 1.0,
+          "unknown_object": 1.0,
+          "preliminary_contract": null,
+          "early_booking": 1.0,
+          "direct_installment": 1.0,
+          "share_scheme": 1.0,
+          "developer_mismatch": 1.0,
+          "price_anomaly": 1.0,
+          "completed": 1.0
+        }
+      },
+      "baseline": {
+        "n": 26,
+        "match_accuracy": 0.1923,
+        "recall_red": 0.1667,
+        "fpr_red": 0.0,
+        "macro_f1_flags": 0.3542,
+        "weighted_f1_risk": 0.331,
+        "risk_accuracy": 0.4231,
+        "f1_by_risk": {
+          "red": 0.2857,
+          "yellow": 0.5333,
+          "green": 0.5,
+          "insufficient_data": 0.381,
+          "not_applicable": 0.0
+        },
+        "f1_by_flag": {
+          "no_permit": 0.3333,
+          "unknown_object": 0.0,
+          "preliminary_contract": null,
+          "early_booking": 0.5,
+          "direct_installment": 1.0,
+          "share_scheme": 0.0,
+          "developer_mismatch": 0.0,
+          "price_anomaly": 1.0,
+          "completed": 0.0
+        }
+      }
+    }
+  },
+  "errors": [],
+  "caveat": "Выборка полностью синтетическая; генератор данных и правила писала одна команда, поэтому цифры завышены и не отражают качество на реальных объявлениях.",
+  "train_reference": {
+    "all": {
+      "ours": {
+        "n": 103,
+        "match_accuracy": 1.0,
+        "recall_red": 1.0,
+        "fpr_red": 0.0,
+        "macro_f1_flags": 1.0,
+        "weighted_f1_risk": 1.0,
+        "risk_accuracy": 1.0,
+        "f1_by_risk": {
+          "red": 1.0,
+          "yellow": 1.0,
+          "green": 1.0,
+          "insufficient_data": 1.0,
+          "not_applicable": 1.0
+        },
+        "f1_by_flag": {
+          "no_permit": 1.0,
+          "unknown_object": 1.0,
+          "preliminary_contract": 1.0,
+          "early_booking": 1.0,
+          "direct_installment": 1.0,
+          "share_scheme": 1.0,
+          "developer_mismatch": 1.0,
+          "price_anomaly": 1.0,
+          "completed": 1.0
+        }
+      },
+      "baseline": {
+        "n": 103,
+        "match_accuracy": 0.233,
+        "recall_red": 0.4348,
+        "fpr_red": 0.0375,
+        "macro_f1_flags": 0.5675,
+        "weighted_f1_risk": 0.4705,
+        "risk_accuracy": 0.4563,
+        "f1_by_risk": {
+          "red": 0.5556,
+          "yellow": 0.4211,
+          "green": 0.3846,
+          "insufficient_data": 0.4615,
+          "not_applicable": 0.4444
+        },
+        "f1_by_flag": {
+          "no_permit": 0.4286,
+          "unknown_object": 0.0,
+          "preliminary_contract": 0.7826,
+          "early_booking": 0.9744,
+          "direct_installment": 1.0,
+          "share_scheme": 1.0,
+          "developer_mismatch": 0.0,
+          "price_anomaly": 0.6364,
+          "completed": 0.2857
+        }
+      }
+    },
+    "errors": 0
+  }
+}

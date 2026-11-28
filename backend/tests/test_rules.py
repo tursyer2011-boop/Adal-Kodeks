@@ -250,3 +250,8 @@ def test_validate_detects_bad_quote(tmp_path):
     (tmp_path / "l.jsonl").write_text(json.dumps(l, ensure_ascii=False), encoding="utf-8")
     (tmp_path / "p.jsonl").write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
     assert cli_main(["validate", "--listings", str(tmp_path / "l.jsonl"), "--predictions", str(tmp_path / "p.jsonl")]) == 1
+
+
+def test_building_number_not_taken_from_microdistrict(env):
+    p = run(env, "Тест Двойной ЖК 2 корпус 17 мкр бронь 100000тг")
+    assert p["complex_id"] == "T-TWO2"
