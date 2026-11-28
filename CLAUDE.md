@@ -15,9 +15,11 @@ frontend/          веб-интерфейс (Vite + React + TS + Tailwind + rea
   src/types.ts     типы входа/выхода по ТЗ
   src/codex.ts     отображение результата в 9 пунктов «Кодекса» (только представление)
   src/pages/       Home (/), Specialist (/specialist), Errors (/errors), About (/about)
-backend/           Python-пакет adal
-  adal/            код (cli.py — точка входа `adal check`)
-  tests/           pytest
+backend/           Python 3.12, .venv
+  adal/            ядро правил: normalize, matcher, registry, extract, price, risk, advice, pipeline,
+                   lexicon/ (словари RU/KK), cli.py (`adal check`, `adal validate`), eval.py (метрики)
+  api/             FastAPI: /check, /batch, /specialist, /registry, /metrics (main.py, codex.py)
+  tests/           pytest (правила + API)
   requirements.txt
   pyproject.toml
   Dockerfile       образ python:3.12-slim для `make predict`
@@ -35,7 +37,9 @@ Makefile
 | `make setup` | создаёт `backend/.venv`, ставит зависимости бэка и `npm install` во frontend/ |
 | `make test` | pytest в backend/ |
 | `make predict` | собирает Docker-образ и запускает `adal check` на `data/` |
-| `make dev-backend` | uvicorn для API (когда появится `adal/api.py`) |
+| `make dev-backend` | API: `py -3.12 -m uvicorn api.main:app --port 8000` из backend/ |
+| `make predict-local` | `adal check` + `adal validate` на val без Docker |
+| `make validate` | проверка данных в data/ |
 | `make dev-frontend` | dev-сервер фронта (`npm run dev`, http://localhost:5173) |
 
 Фронт без make:
@@ -58,6 +62,8 @@ CLI напрямую: `adal check --listings listings_val.jsonl --registry regis
 - Память LLM **не является источником** данных (ни для реестра, ни для цен, ни для статусов).
 - Никаких Postgres и внешних сервисов: данные только файлами в `data/`.
 - Секреты только в `.env` (он в `.gitignore`).
+- Python только через `py -3.12` / `backend/.venv`. Метрики: `py -3.12 -m adal.eval` → `data/metrics.json`.
+- Не использовать слово «мошенник»: только «приоритет проверки».
 - Фронт: все обращения к данным — только через `src/api.ts`; все строки — только в `src/i18n.ts`.
   Моковые ЖК/застройщики вымышлены и помечены «демо», реальные названия в моки не вносить.
 
