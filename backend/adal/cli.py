@@ -3,6 +3,9 @@
     adal check --listings listings_val.jsonl --registry registry.csv [registry_synthetic.csv ...] \
                --prices market_prices.csv [...] --out predictions_val.jsonl
     adal validate --listings listings_val.jsonl --predictions predictions_val.jsonl
+    adal eval [--with-llm]
+
+LLM-слой выключен по умолчанию; --with-llm включает его, если в backend/.env задан LLM_API_KEY.
 """
 
 from __future__ import annotations
@@ -29,17 +32,27 @@ def cmd_check(a: argparse.Namespace) -> int:
     registry = Registry.load(a.registry)
     prices = Prices.load(a.prices)
     listings = read_jsonl(a.listings)
+    llm = None
+    if a.with_llm:
+        from .llm import LLMClient
+
+        llm = LLMClient()
+        if not llm.enabled:
+            print("adal check: LLM_API_KEY не задан — LLM-слой выключен, работают только правила", file=sys.stderr)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     bad = 0
     with out.open("w", encoding="utf-8", newline="\n") as f:
         for l in listings:
-            pred, _ = check(l, registry, prices, a.lookup_date)
+            pred, _ = check(l, registry, prices, a.lookup_date, llm=llm)
             if invalid_quotes(l, pred):  # не должно случаться: защита правила ТЗ 5.3
                 bad += 1
             f.write(json.dumps(pred, ensure_ascii=False) + "\n")
     dt = time.perf_counter() - t0
     print(f"adal check: {len(listings)} объявлений -> {out} за {dt:.1f} с; неточных цитат: {bad}", file=sys.stderr)
+    if llm is not None and llm.enabled:
+        st = llm.stats
+        print(f"adal check: LLM вызовов {st.calls}, ошибок {st.errors}, добавлено флагов {st.accepted}", file=sys.stderr)
     return 1 if bad else 0
 
 
@@ -79,13 +92,25 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--prices", required=True, nargs="+", type=Path, help="один или несколько market_prices*.csv")
     c.add_argument("--out", required=True, type=Path)
     c.add_argument("--lookup-date", default=date.today().isoformat(), help="дата версии реестра для evidence lookup")
+    c.add_argument("--with-llm", action="store_true", help="искать перефразированные схемы через LLM (нужен ключ в .env)")
     c.set_defaults(func=cmd_check)
 
     v = sub.add_parser("validate", help="Проверить формат предсказаний и точность цитат")
     v.add_argument("--listings", required=True, type=Path)
     v.add_argument("--predictions", required=True, type=Path)
     v.set_defaults(func=cmd_validate)
+
+    e = sub.add_parser("eval", help="Метрики на валидации -> data/metrics.json")
+    e.add_argument("--split", default="val")
+    e.add_argument("--with-llm", action="store_true")
+    e.set_defaults(func=cmd_eval)
     return p
+
+
+def cmd_eval(a: argparse.Namespace) -> int:
+    from .eval import main as eval_main
+
+    return eval_main(["--split", a.split] + (["--with-llm"] if a.with_llm else []))
 
 
 def main(argv: list[str] | None = None) -> int:

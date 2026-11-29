@@ -2,6 +2,7 @@
 
     py -3.12 -m adal.eval                 # val -> data/metrics.json
     py -3.12 -m adal.eval --split train   # справочно
+    py -3.12 -m adal.eval --with-llm      # + «правила + LLM» на val и data/hard_cases.jsonl, стоимость
 
 Метрики: точность сопоставления (match_status + complex_id), recall(red), FPR(red), macro-F1 по 9 признакам,
 взвешенный F1 риска (2*F1_red + F1_yellow + F1_green + F1_insufficient_data + F1_not_applicable) / 6,
@@ -113,6 +114,53 @@ def baseline(listing: dict, registry: Registry, prices: Prices) -> dict:
             "risk": risk_level(fs, status, cstatus, basis)}
 
 
+# ------------------------------------------------------------------ данные
+
+def load_split(split: str) -> tuple[list[dict], list[dict]]:
+    """(объявления, разметка). hard_cases: разметка лежит в поле expected."""
+    if split == "hard_cases":
+        listings, golds = [], []
+        for row in read_jsonl(DATA / "hard_cases.jsonl"):
+            exp = row.pop("expected")
+            listings.append(row)
+            golds.append({"listing_id": row["listing_id"], **exp})
+        return listings, golds
+    return read_jsonl(DATA / f"listings_{split}.jsonl"), read_jsonl(DATA / f"labels_{split}.jsonl")
+
+
+def run_split(split: str, registry: Registry, prices: Prices, lookup_date: str, llm=None) -> dict:
+    listings, golds = load_split(split)
+    preds = {l["listing_id"]: check(l, registry, prices, lookup_date, llm=llm)[0] for l in listings}
+    return {"all": compute(golds, preds), "kk_mixed": compute([g for g in golds if g["lang"] != "ru"], preds),
+            "n": len(listings)}
+
+
+def llm_section(registry: Registry, prices: Prices, lookup_date: str) -> dict:
+    from .llm import LLMClient
+
+    client = LLMClient()
+    if not client.enabled:
+        return {"enabled": False, "note": "LLM_API_KEY не задан — слой выключен"}
+    out: dict = {"enabled": True, "splits": {}}
+    n_total = 0
+    for split in ("val", "hard_cases"):
+        rules = run_split(split, registry, prices, lookup_date)
+        with_llm = run_split(split, registry, prices, lookup_date, llm=client)
+        keys = ("match_accuracy", "recall_red", "fpr_red", "macro_f1_flags", "weighted_f1_risk", "risk_accuracy")
+        out["splits"][split] = {
+            "n": rules["n"],
+            "rules": {k: rules["all"][k] for k in keys},
+            "rules_llm": {k: with_llm["all"][k] for k in keys},
+            "gain": {k: (None if rules["all"][k] is None or with_llm["all"][k] is None
+                         else round(with_llm["all"][k] - rules["all"][k], 4)) for k in keys},
+            "kk_mixed": {"rules": {k: rules["kk_mixed"][k] for k in keys},
+                         "rules_llm": {k: with_llm["kk_mixed"][k] for k in keys}},
+        }
+        n_total += rules["n"]
+    out["cost"] = client.cost_report(n_total)
+    return out
+
+
 # ------------------------------------------------------------------ запуск
 
 def evaluate(split: str, registry: Registry, prices: Prices, lookup_date: str) -> dict:
@@ -157,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--split", default="val")
     ap.add_argument("--out", type=Path, default=DATA / "metrics.json")
     ap.add_argument("--lookup-date", default="2026-11-28")
+    ap.add_argument("--with-llm", action="store_true", help="добавить режим «правила + LLM» и стоимость")
     a = ap.parse_args(argv)
     registry = Registry.load(sorted(DATA.glob("registry*.csv")))
     prices = Prices.load(sorted(DATA.glob("market_prices*.csv")))
@@ -176,9 +225,33 @@ def main(argv: list[str] | None = None) -> int:
     if a.split == "val":
         tr = evaluate("train", registry, prices, a.lookup_date)
         payload["train_reference"] = {"all": tr["all"], "errors": len(tr["errors"])}
+        hc = run_split("hard_cases", registry, prices, a.lookup_date) if (DATA / "hard_cases.jsonl").exists() else None
+        if hc:
+            payload["hard_cases_rules_only"] = hc
+    if a.with_llm:
+        payload["llm"] = llm_section(registry, prices, a.lookup_date)
+    elif a.out.exists():  # не затирать прошлый замер с LLM при прогоне только правил
+        try:
+            prev = json.loads(a.out.read_text(encoding="utf-8"))
+            if "llm" in prev:
+                payload["llm"] = prev["llm"]
+        except (json.JSONDecodeError, OSError):
+            pass
     a.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{a.split}: n={payload['n']} (KK+смеш. {payload['n_kk_mixed']}), ошибок правил: {len(res['errors'])}")
     print(table(res))
+    if a.with_llm and payload["llm"].get("enabled"):
+        print()
+        print("Правила vs правила + LLM (взвешенный F1 риска / macro-F1 признаков):")
+        for split, v in payload["llm"]["splits"].items():
+            print(f"  {split:10} n={v['n']:3}  F1 риска {v['rules']['weighted_f1_risk']} -> {v['rules_llm']['weighted_f1_risk']}"
+                  f"   macro-F1 {v['rules']['macro_f1_flags']} -> {v['rules_llm']['macro_f1_flags']}")
+        c = payload["llm"]["cost"]
+        print(f"  LLM: вызовов {c['llm_calls']}, ошибок {c['errors']}, токенов на 1000 объявлений: "
+              f"{c['per_1000_listings']['prompt_tokens']} вход / {c['per_1000_listings']['completion_tokens']} выход")
+    elif a.with_llm:
+        print()
+        print("LLM выключен:", payload["llm"].get("note"))
     print(f"-> {a.out}")
     return 0
 

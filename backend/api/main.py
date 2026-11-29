@@ -21,6 +21,7 @@ from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from adal.llm import LLMClient
 from adal.pipeline import check
 from adal.registry import Prices, Registry
 from adal.risk import COMPLETED_MESSAGE_RU
@@ -39,6 +40,8 @@ def _files(env: str, pattern: str) -> list[Path]:
 
 
 REGISTRY = Registry.load(_files("ADAL_REGISTRY", "registry*.csv"))
+# LLM-слой: включён, если в backend/.env есть ключ; ADAL_USE_LLM=0 выключает (тесты, офлайн)
+LLM = LLMClient() if os.environ.get("ADAL_USE_LLM", "1") != "0" else None
 PRICES = Prices.load(_files("ADAL_PRICES", "market_prices*.csv"))
 
 # строки таблицы специалиста: {"listing":…, "prediction":…, "complex_name":…, "developer":…}
@@ -98,7 +101,8 @@ class CheckRequest(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "registry_objects": len(REGISTRY.complexes), "price_rows": len(PRICES.rows),
+    return {"status": "ok", "llm_enabled": bool(LLM and LLM.enabled),
+            "registry_objects": len(REGISTRY.complexes), "price_rows": len(PRICES.rows),
             "specialist_rows": len(STORE)}
 
 
@@ -122,7 +126,7 @@ def check_listing(req: CheckRequest) -> dict:
         "address_raw": req.address,
         "district_id": req.district_id,
     }
-    pred, ctx = check(listing, REGISTRY, PRICES)
+    pred, ctx = check(listing, REGISTRY, PRICES, llm=LLM)
     cx = ctx.complex
     return {
         "prediction": pred,
@@ -136,6 +140,7 @@ def check_listing(req: CheckRequest) -> dict:
             "synthetic": cx.synthetic,
         },
         "missing": ctx.missing,
+        "llm_flags": ctx.llm_flags,
         "missing_ui": _missing_ui(pred, ctx),
         "price": None if not ctx.median else {"district_id": ctx.district_id, "month": ctx.month,
                                               "median_kzt_m2": ctx.median},
@@ -162,7 +167,7 @@ async def batch(file: UploadFile = File(..., description="JSONL в формат�
         except (json.JSONDecodeError, ValueError) as e:
             errors.append(f"строка {n}: {e}")
             continue
-        pred, _ = check(l, REGISTRY, PRICES)
+        pred, _ = check(l, REGISTRY, PRICES, llm=LLM)
         rows.append({"listing": l, "prediction": pred})
     if not rows:
         raise HTTPException(400, {"message": "нет корректных строк", "errors": errors[:50]})

@@ -21,6 +21,7 @@ def client(tmp_path_factory):
         shutil.copy(DATA / name, d / name)
     mp = pytest.MonkeyPatch()
     mp.setenv("ADAL_DATA", str(d))
+    mp.setenv("ADAL_USE_LLM", "0")  # без сети в тестах
     import api.main as m
     importlib.reload(m)
     yield TestClient(m.app)

@@ -1,10 +1,127 @@
 {
-  "generated_at": "2026-11-28T17:26:03",
+  "generated_at": "2026-11-29T19:17:33",
   "split": "val",
   "n": 53,
   "n_kk_mixed": 27,
   "synthetic_share": 1.0,
-  "llm": "не используется (только правила)",
+  "llm": {
+    "enabled": true,
+    "splits": {
+      "val": {
+        "n": 53,
+        "rules": {
+          "match_accuracy": 1.0,
+          "recall_red": 1.0,
+          "fpr_red": 0.0,
+          "macro_f1_flags": 1.0,
+          "weighted_f1_risk": 1.0,
+          "risk_accuracy": 1.0
+        },
+        "rules_llm": {
+          "match_accuracy": 1.0,
+          "recall_red": 1.0,
+          "fpr_red": 0.0,
+          "macro_f1_flags": 1.0,
+          "weighted_f1_risk": 1.0,
+          "risk_accuracy": 1.0
+        },
+        "gain": {
+          "match_accuracy": 0.0,
+          "recall_red": 0.0,
+          "fpr_red": 0.0,
+          "macro_f1_flags": 0.0,
+          "weighted_f1_risk": 0.0,
+          "risk_accuracy": 0.0
+        },
+        "kk_mixed": {
+          "rules": {
+            "match_accuracy": 1.0,
+            "recall_red": 1.0,
+            "fpr_red": 0.0,
+            "macro_f1_flags": 1.0,
+            "weighted_f1_risk": 1.0,
+            "risk_accuracy": 1.0
+          },
+          "rules_llm": {
+            "match_accuracy": 1.0,
+            "recall_red": 1.0,
+            "fpr_red": 0.0,
+            "macro_f1_flags": 1.0,
+            "weighted_f1_risk": 1.0,
+            "risk_accuracy": 1.0
+          }
+        }
+      },
+      "hard_cases": {
+        "n": 10,
+        "rules": {
+          "match_accuracy": 1.0,
+          "recall_red": 0.0,
+          "fpr_red": 0.0,
+          "macro_f1_flags": 0.2,
+          "weighted_f1_risk": 0.0833,
+          "risk_accuracy": 0.2
+        },
+        "rules_llm": {
+          "match_accuracy": 1.0,
+          "recall_red": 1.0,
+          "fpr_red": 0.0,
+          "macro_f1_flags": 1.0,
+          "weighted_f1_risk": 0.6667,
+          "risk_accuracy": 1.0
+        },
+        "gain": {
+          "match_accuracy": 0.0,
+          "recall_red": 1.0,
+          "fpr_red": 0.0,
+          "macro_f1_flags": 0.8,
+          "weighted_f1_risk": 0.5834,
+          "risk_accuracy": 0.8
+        },
+        "kk_mixed": {
+          "rules": {
+            "match_accuracy": 1.0,
+            "recall_red": 0.0,
+            "fpr_red": 0.0,
+            "macro_f1_flags": 0.2,
+            "weighted_f1_risk": 0.0833,
+            "risk_accuracy": 0.2
+          },
+          "rules_llm": {
+            "match_accuracy": 1.0,
+            "recall_red": 1.0,
+            "fpr_red": 0.0,
+            "macro_f1_flags": 1.0,
+            "weighted_f1_risk": 0.6667,
+            "risk_accuracy": 1.0
+          }
+        }
+      }
+    },
+    "cost": {
+      "provider": "llm.alem.ai",
+      "model": "alemllm",
+      "listings": 63,
+      "llm_calls": 35,
+      "call_rate": 0.5556,
+      "errors": 0,
+      "rejected_items": 0,
+      "accepted_flags": 8,
+      "prompt_tokens": 18491,
+      "completion_tokens": 629,
+      "per_1000_listings": {
+        "llm_calls": 556,
+        "prompt_tokens": 293508,
+        "completion_tokens": 9984,
+        "seconds": 2712
+      },
+      "avg_latency_s": 0.93,
+      "rate_limited_retries": 0,
+      "rate_limit_rpm": 12.0,
+      "cost_per_1000_listings": null,
+      "cost_note": "Цена токена не задана (LLM_PRICE_INPUT_PER_1M / LLM_PRICE_OUTPUT_PER_1M); стоимость = токены на 1000 объявлений × тариф провайдера."
+    }
+  },
   "metrics": {
     "all": {
       "ours": {
@@ -235,5 +352,62 @@
       }
     },
     "errors": 0
+  },
+  "hard_cases_rules_only": {
+    "all": {
+      "n": 10,
+      "match_accuracy": 1.0,
+      "recall_red": 0.0,
+      "fpr_red": 0.0,
+      "macro_f1_flags": 0.2,
+      "weighted_f1_risk": 0.0833,
+      "risk_accuracy": 0.2,
+      "f1_by_risk": {
+        "red": 0.0,
+        "yellow": 0.0,
+        "green": 0.5,
+        "insufficient_data": null,
+        "not_applicable": null
+      },
+      "f1_by_flag": {
+        "no_permit": 1.0,
+        "unknown_object": null,
+        "preliminary_contract": 0.0,
+        "early_booking": 0.0,
+        "direct_installment": 0.0,
+        "share_scheme": 0.0,
+        "developer_mismatch": null,
+        "price_anomaly": null,
+        "completed": null
+      }
+    },
+    "kk_mixed": {
+      "n": 5,
+      "match_accuracy": 1.0,
+      "recall_red": 0.0,
+      "fpr_red": 0.0,
+      "macro_f1_flags": 0.2,
+      "weighted_f1_risk": 0.0833,
+      "risk_accuracy": 0.2,
+      "f1_by_risk": {
+        "red": 0.0,
+        "yellow": 0.0,
+        "green": 0.5,
+        "insufficient_data": null,
+        "not_applicable": null
+      },
+      "f1_by_flag": {
+        "no_permit": 1.0,
+        "unknown_object": null,
+        "preliminary_contract": 0.0,
+        "early_booking": 0.0,
+        "direct_installment": 0.0,
+        "share_scheme": 0.0,
+        "developer_mismatch": null,
+        "price_anomaly": null,
+        "completed": null
+      }
+    },
+    "n": 10
   }
 }

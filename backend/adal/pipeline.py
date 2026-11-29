@@ -30,6 +30,7 @@ class CheckContext:
     district_id: str | None
     month: str
     missing: list[str] = field(default_factory=list)
+    llm_flags: list[str] = field(default_factory=list)   # флаги, добавленные LLM-слоем
 
 
 def district_of(listing: dict) -> str | None:
@@ -39,7 +40,9 @@ def district_of(listing: dict) -> str | None:
     return f"aktau-{m}" if m else None
 
 
-def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | None = None) -> tuple[dict, CheckContext]:
+def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | None = None,
+          llm=None) -> tuple[dict, CheckContext]:
+    """llm — необязательный adal.llm.LLMClient; вызывается, только если правила не нашли схем оплаты."""
     text: str = listing["text"]
     d: str = listing.get("date") or _date.today().isoformat()
     month = d[:7]
@@ -53,6 +56,7 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
 
     flags: list[str] = []
     evidence: list[dict] = []
+    llm_flags: list[str] = []
 
     # объект
     if m.status == "not_found":
@@ -71,7 +75,11 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
 
     # схемы оплаты — только до ввода дома; при нехватке реестровых данных сохраняются
     if not (m.status == "matched" and cstatus == "completed"):
-        for tf in extract_schemes(text):
+        found = extract_schemes(text)
+        if not found and llm is not None and llm.enabled:
+            found = llm.extract_schemes(text)
+            llm_flags = [tf.flag for tf in found]
+        for tf in found:
             flags.append(tf.flag)
             evidence.append({"flag": tf.flag, "type": "text", "quote": tf.quote})
 
@@ -116,7 +124,8 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
         "advice_kk": advice_kk,
     }
     ctx = CheckContext(match=m, complex=cx, record=rec, construction_status=cstatus, basis_status=basis,
-                       median=median, district_id=district, month=month, missing=missing)
+                       median=median, district_id=district, month=month, missing=missing,
+                       llm_flags=llm_flags)
     return pred, ctx
 
 
