@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react'
+import { GraduationCap } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { checkListing, getExamples } from '../api'
 import { ResultView } from '../components/ResultView'
 import { DocumentCheck } from '../components/DocumentCheck'
+import { useGuide } from '../components/Guide'
 import { DemoBadge } from '../components/Layout'
 import { useLang } from '../lang'
 import type { CheckResult, Listing } from '../types'
@@ -32,6 +34,25 @@ export function Home() {
   const exampleIdx = useRef(0)
   const example = useRef<Listing | null>(null) // дата и район примера, пока текст не изменён
   const resultRef = useRef<HTMLDivElement>(null)
+  const guide = useGuide()
+
+  // гид: «Подставить пример» — только вставляет текст, проверку запускает пользователь
+  useEffect(() => {
+    const fill = async () => {
+      const { items } = await getExamples()
+      const ex = items[0]
+      if (!ex) return
+      example.current = ex
+      setText(ex.text)
+      setPrice(ex.price_kzt ? String(ex.price_kzt) : '')
+      setArea(ex.area_m2 ? String(ex.area_m2) : '')
+      setAddress(ex.address_raw ?? '')
+      setResult(null)
+    }
+    const h = () => void fill()
+    window.addEventListener('adal-guide-example', h)
+    return () => window.removeEventListener('adal-guide-example', h)
+  }, [])
 
   const run = async (value: string, overrides?: Partial<Listing>) => {
     if (!value.trim()) {
@@ -96,7 +117,19 @@ export function Home() {
       </section>
 
       <section aria-labelledby="how" className="rounded-2xl border border-brand/15 bg-brand-soft/60 p-5 sm:p-6">
-        <h2 id="how" className="mb-4 text-lg font-semibold text-brand">{t.home.howTitle}</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="how" className="text-lg font-semibold text-brand">{t.home.howTitle}</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setResult(null)
+              guide.start()
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-500 px-4 font-semibold text-navy shadow-sm hover:bg-amber-400"
+          >
+            <GraduationCap className="h-5 w-5" aria-hidden /> {t.flow.start}
+          </button>
+        </div>
         <ol className="grid gap-4 sm:grid-cols-3">
           {t.home.howSteps.map((step, i) => (
             <li key={i} className="flex gap-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -178,6 +211,7 @@ export function Home() {
         <div className="flex flex-col gap-3 sm:flex-row">
           <button
             type="submit"
+            data-guide="check-btn"
             disabled={loading}
             className="min-h-14 flex-1 rounded-2xl bg-brand px-6 text-lg font-semibold text-white hover:bg-brand/90 disabled:opacity-60 sm:flex-none sm:px-10"
           >

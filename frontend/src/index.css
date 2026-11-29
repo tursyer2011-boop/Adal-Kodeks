@@ -113,3 +113,83 @@ mark.quote-active {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---------------- анимации интерфейса */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.reveal-in {
+  opacity: 1;
+  transform: none;
+}
+.fill-bar {
+  transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.expand-in {
+  animation: expand-in 0.28s ease-out;
+  transform-origin: top;
+}
+@keyframes expand-in {
+  from { opacity: 0; transform: translateY(-6px) scaleY(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.risk-pulse {
+  animation: risk-pulse 1.6s ease-out 2;
+}
+@keyframes risk-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 35%, transparent); }
+  100% { box-shadow: 0 0 0 18px transparent; }
+}
+.card-in {
+  animation: card-in 0.45s ease-out both;
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* схема «Как это работает» */
+.flow-step {
+  opacity: 0;
+  transform: translateY(16px) scale(0.96);
+  animation: flow-step 0.55s ease-out forwards;
+}
+@keyframes flow-step {
+  to { opacity: 1; transform: none; }
+}
+.flow-line {
+  stroke-dasharray: 8 8;
+  animation: flow-dash 1.2s linear infinite;
+}
+@keyframes flow-dash {
+  to { stroke-dashoffset: -32; }
+}
+
+/* обучающий гид */
+.guide-hand {
+  animation: guide-hand 1.1s ease-in-out infinite;
+}
+@keyframes guide-hand {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-6px, -8px); }
+}
+.guide-ring {
+  animation: guide-ring 1.6s ease-out infinite;
+}
+@keyframes guide-ring {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7), 0 0 0 9999px rgba(15, 36, 66, 0.62); }
+  100% { box-shadow: 0 0 0 14px rgba(245, 158, 11, 0), 0 0 0 9999px rgba(15, 36, 66, 0.62); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+  .fill-bar, .expand-in, .risk-pulse, .card-in, .flow-step, .flow-line, .guide-hand, .guide-ring {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1;
+    transform: none;
+  }
+  .guide-ring { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.9), 0 0 0 9999px rgba(15, 36, 66, 0.62); }
+}

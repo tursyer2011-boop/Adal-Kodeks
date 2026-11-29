@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMetrics } from '../api'
+import { CountUp, FillBar, Reveal } from '../components/anim'
 import { DemoBadge } from '../components/Layout'
 import { RiskChip } from '../components/risk'
 import { useLang } from '../lang'
@@ -40,45 +41,40 @@ export function Errors() {
         <p className="max-w-2xl text-lg text-slate-700">{t.errors.intro}</p>
       </section>
 
-      {/* --- синтетика */}
-      <Card>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">{t.errors.synthTitle}</h2>
-          {data && (live ? <Badge>{liveLabel}</Badge> : <DemoBadge />)}
-        </div>
-        {data && (
-          <p className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            {live ? t.errors.caveat : t.errors.demoNote}
-          </p>
-        )}
-        <div className="mb-5 flex flex-wrap gap-4 text-sm">
-          <span className="flex items-center gap-2"><span className="h-4 w-4 rounded bg-brand" aria-hidden />{t.errors.ours}</span>
-          <span className="flex items-center gap-2"><span className="h-4 w-4 rounded bg-slate-300" aria-hidden />{t.errors.baseline}</span>
-        </div>
-        <ul className="grid gap-5 md:grid-cols-2">
-          {metrics.map((m) => (
-            <li key={m.key}>
-              <p className="mb-1.5 font-medium">{t.errors.metrics[m.key]}</p>
-              <div className="space-y-1.5">
-                <Bar value={m.ours} cls="bg-brand" label={t.errors.ours} />
-                <Bar value={m.baseline} cls="bg-slate-300" label={t.errors.baseline} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <Reveal>
+        <section className="rounded-2xl border border-navy/10 bg-brand-soft/60 p-5">
+          <h2 className="font-semibold text-navy">{t.errs.purposeTitle}</h2>
+          <p className="mt-1 text-slate-800">{t.errs.purpose}</p>
+        </section>
+      </Reveal>
 
-      {/* --- реальные объявления */}
+      {/* --- главное: реальные объявления */}
       {data?.real && (
+        <Reveal>
         <Card>
-          <h2 className="text-xl font-semibold">{t.errors.realTitle}</h2>
-          <p className="mt-2 text-slate-700">{t.errors.realIntro}</p>
-          <p className="mt-3 font-semibold">
-            {t.errors.realSummary
-              .replace('{ok}', String(data.real.ok))
-              .replace('{errors}', String(data.real.errors))
-              .replace('{disputed}', String(data.real.disputed))}
-          </p>
+          <h2 className="text-xl font-semibold text-navy">{t.errs.realHeadline}</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {([
+              ['ok', data.real.ok, 'text-risk-green', 'bg-risk-green'],
+              ['errors', data.real.errors, 'text-risk-red', 'bg-risk-red'],
+              ['disputed', data.real.disputed, 'text-risk-yellow', 'bg-risk-yellow-accent'],
+            ] as const).map(([k, v, txt, bar]) => (
+              <div key={k} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                <p className={`text-5xl font-bold ${txt}`}>
+                  <CountUp value={v} />
+                </p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {t.errs[k]} <span className="text-slate-500">{t.errs.of.replace('{n}', String(data.real!.n))}</span>
+                </p>
+                <div className="mt-3">
+                  <FillBar value={v / data.real!.n} cls={bar} label={t.errs[k]} text={`${v}/${data.real!.n}`} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-slate-600">{t.errs.realNote}</p>
+          <details className="mt-4">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">{t.errors.realTitle}</summary>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="text-slate-500">
@@ -105,8 +101,43 @@ export function Errors() {
               </tbody>
             </table>
           </div>
+          </details>
         </Card>
+        </Reveal>
       )}
+
+      {/* --- синтетика */}
+      <Reveal>
+      <Card>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">{t.errors.synthTitle}</h2>
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">{t.errs.synthBadge}</span>
+            {data && (live ? <Badge>{liveLabel}</Badge> : <DemoBadge />)}
+          </div>
+        </div>
+        {data && (
+          <p className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {live ? t.errs.synthNote : t.errors.demoNote}
+          </p>
+        )}
+        <div className="mb-5 flex flex-wrap gap-4 text-sm">
+          <span className="flex items-center gap-2"><span className="h-4 w-4 rounded bg-brand" aria-hidden />{t.errors.ours}</span>
+          <span className="flex items-center gap-2"><span className="h-4 w-4 rounded bg-slate-300" aria-hidden />{t.errors.baseline}</span>
+        </div>
+        <ul className="grid gap-5 md:grid-cols-2">
+          {metrics.map((m) => (
+            <li key={m.key}>
+              <p className="mb-1.5 font-medium">{t.errors.metrics[m.key]}</p>
+              <div className="space-y-1.5">
+                <Bar value={m.ours} cls="bg-brand" label={t.errors.ours} />
+                <Bar value={m.baseline} cls="bg-slate-300" label={t.errors.baseline} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      </Reveal>
 
       {/* --- прирост от ИИ */}
       {data?.hard && (
@@ -163,12 +194,5 @@ export function Errors() {
 }
 
 function Bar({ value, cls, label }: { value: number; cls: string; label: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-6 flex-1 overflow-hidden rounded-lg bg-slate-100" role="img" aria-label={`${label}: ${pct(value)}`}>
-        <div className={`h-full rounded-lg ${cls}`} style={{ width: `${value * 100}%` }} />
-      </div>
-      <span className="w-12 text-right text-sm font-semibold tabular-nums">{pct(value)}</span>
-    </div>
-  )
+  return <FillBar value={value} cls={cls} label={label} text={pct(value)} />
 }

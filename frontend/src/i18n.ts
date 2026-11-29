@@ -210,7 +210,7 @@ const ru = {
     principlesTitle: 'Принципы Кодекса',
     principles: [
       { title: 'Решает код, а не ИИ', text: 'Уровень риска выставляют прозрачные правила. ИИ только помогает прочитать текст.' },
-      { title: '✗ только при подтверждении источника', text: 'Нарушение отмечается, только если его прямо подтверждает компетентный источник или сам текст объявления.' },
+      { title: '✗ только при подтверждении источника', text: 'Нарушение отмечается, только если его прямо подтверждает компетентный источник. Схема, которую продавец сам предлагает, отмечается «!» с цитатой.' },
       { title: 'Нет данных = «?»', text: 'Если сведений не хватает, мы честно пишем «не удалось подтвердить» и подсказываем, что уточнить.' },
       { title: 'Каждый вывод с доказательством', text: 'Цитата из объявления, датированная запись реестра или расчёт цены.' },
     ],
@@ -414,7 +414,7 @@ const kk: Base = {
     principlesTitle: 'Кодекс қағидалары',
     principles: [
       { title: 'Шешімді ЖИ емес, код қабылдайды', text: 'Тәуекел деңгейін ашық ережелер қояды. ЖИ тек мәтінді оқуға көмектеседі.' },
-      { title: '✗ тек дереккөз растағанда', text: 'Бұзушылық құзыретті дереккөз немесе хабарландыру мәтінінің өзі тікелей растағанда ғана белгіленеді.' },
+      { title: '✗ тек дереккөз растағанда', text: 'Бұзушылық тек құзыретті дереккөз тікелей растағанда белгіленеді. Сатушы өзі ұсынған схема дәйексөзбен «!» болып белгіленеді.' },
       { title: 'Дерек жоқ = «?»', text: 'Мәлімет жетпесе, «растау мүмкін болмады» деп адал жазамыз және нені нақтылау керегін айтамыз.' },
       { title: 'Әр қорытынды дәлелмен', text: 'Хабарландырудан дәйексөз, күні көрсетілген тізілім жазбасы немесе баға есебі.' },
     ],
@@ -616,7 +616,7 @@ const en: Base = {
     principlesTitle: 'Codex principles',
     principles: [
       { title: 'Code decides, not AI', text: 'Risk levels are set by transparent rules. AI only helps read the text.' },
-      { title: '✗ only with source confirmation', text: 'A violation is marked only when a competent source or the listing text itself directly confirms it.' },
+      { title: '✗ only with source confirmation', text: 'A violation is marked only when a competent source directly confirms it. A scheme the seller offers is marked “!” with a quote.' },
       { title: 'No data = “?”', text: 'If information is missing, we say “could not confirm” and suggest what to clarify.' },
       { title: 'Every conclusion has evidence', text: 'A quote from the listing, a dated registry record or a price calculation.' },
     ],
@@ -1288,10 +1288,152 @@ const enY: Extra2 = {
   },
 }
 
-export type Dict = Base & Extra & Extra2
+// ------------------------------------------------------------------ анимации, «Где система ошибается», схема, обучающий гид
+
+const ruZ = {
+  bookAsk: 'Что спросить',
+  errs: {
+    purposeTitle: 'Для чего этот раздел',
+    purpose:
+      'Мы честно показываем, где система ошибается: сначала результат на 10 реальных объявлениях, затем цифры на синтетических данных. Так проще понять, насколько можно доверять проверке.',
+    realHeadline: '10 реальных объявлений (Krisha.kz, OLX)',
+    ok: 'верно',
+    errors: 'ошибок',
+    disputed: 'спорно',
+    of: 'из {n}',
+    realNote: 'Эталонной разметки нет: оценка ручная и предварительная. Правила по этим объявлениям не подбирались.',
+    synthBadge: 'данные синтетические, цифры завышены',
+    synthNote: 'Генератор данных и правила писала одна команда, поэтому совпадение почти полное. На реальных объявлениях качество ниже — смотрите блок выше.',
+  },
+  flow: {
+    title: 'Как это работает',
+    steps: [
+      { title: 'Вставляете текст', text: 'Объявление с Krisha, OLX или из соцсетей.' },
+      { title: 'Система сверяет с реестром', text: 'Ищет дом, основание и схемы оплаты. Статусы считает код.' },
+      { title: 'Вы получаете книгу', text: 'Кодекс из 9 пунктов с доказательствами и вопросами продавцу.' },
+    ],
+    start: 'Пройти обучение',
+  },
+  guide: {
+    title: 'Обучение',
+    progress: 'Шаг {n} из {total}',
+    skip: 'Пропустить',
+    next: 'Далее',
+    later: 'Сделаю потом',
+    example: 'Подставить пример',
+    steps: [
+      'Вставьте текст объявления в это поле. Нажмите «Подставить пример», чтобы попробовать на демо-объявлении.',
+      'Нажмите «Проверить».',
+      'Это результат: цвет — приоритет проверки, ниже — причина простыми словами.',
+      'Откройте книгу Adal Kodeks — нажмите на обложку.',
+      'Листайте страницы Кодекса: кнопка «Дальше», свайп или стрелки.',
+      'Нажмите «Что спросить», чтобы открыть вопросы к продавцу.',
+      'Выберите вопрос и нажмите «Отправить застройщику».',
+    ],
+    chatStep: 'Выберите застройщика слева и нажмите «Отправить».',
+    done: 'Гид окончен. Теперь можете задать первый запрос.',
+    ok: 'Понятно',
+  },
+}
+
+type Extra3 = typeof ruZ
+
+const kkZ: Extra3 = {
+  bookAsk: 'Не сұрау керек',
+  errs: {
+    purposeTitle: 'Бұл бөлім не үшін',
+    purpose:
+      'Жүйенің қай жерде қателесетінін адал көрсетеміз: алдымен 10 нақты хабарландырудағы нәтиже, содан кейін синтетикалық деректердегі сандар. Осылай тексеруге қаншалықты сенуге болатынын түсіну оңай.',
+    realHeadline: '10 нақты хабарландыру (Krisha.kz, OLX)',
+    ok: 'дұрыс',
+    errors: 'қате',
+    disputed: 'даулы',
+    of: '{n} ішінен',
+    realNote: 'Эталондық белгілеу жоқ: бағалау қолмен және алдын ала жасалған. Ережелер бұл хабарландыруларға бейімделмеген.',
+    synthBadge: 'деректер синтетикалық, сандар асырып көрсетілген',
+    synthNote: 'Деректер генераторы мен ережелерді бір команда жазды, сондықтан сәйкестік толыққа жуық. Нақты хабарландыруларда сапа төменірек — жоғарыдағы блокты қараңыз.',
+  },
+  flow: {
+    title: 'Қалай жұмыс істейді',
+    steps: [
+      { title: 'Мәтінді қоясыз', text: 'Krisha, OLX немесе әлеуметтік желідегі хабарландыру.' },
+      { title: 'Жүйе тізіліммен салыстырады', text: 'Үйді, негізді және төлем схемаларын іздейді. Мәртебелерді код есептейді.' },
+      { title: 'Сіз кітап аласыз', text: 'Дәлелдері және сатушыға сұрақтары бар 9 тармақтық Кодекс.' },
+    ],
+    start: 'Оқудан өту',
+  },
+  guide: {
+    title: 'Оқыту',
+    progress: '{n}-қадам, барлығы {total}',
+    skip: 'Өткізіп жіберу',
+    next: 'Әрі қарай',
+    later: 'Кейін жасаймын',
+    example: 'Мысал қою',
+    steps: [
+      'Хабарландыру мәтінін осы өріске қойыңыз. Демо-хабарландыруда көру үшін «Мысал қою» батырмасын басыңыз.',
+      '«Тексеру» батырмасын басыңыз.',
+      'Бұл нәтиже: түс — тексеру басымдығы, төменде — қарапайым сөзбен себебі.',
+      'Adal Kodeks кітабын ашыңыз — мұқабаны басыңыз.',
+      'Кодекс беттерін парақтаңыз: «Әрі қарай» батырмасы, свайп немесе бағыттауыштар.',
+      'Сатушыға сұрақтарды ашу үшін «Не сұрау керек» батырмасын басыңыз.',
+      'Сұрақты таңдап, «Құрылыс салушыға жіберу» батырмасын басыңыз.',
+    ],
+    chatStep: 'Сол жақтан құрылыс салушыны таңдап, «Жіберу» батырмасын басыңыз.',
+    done: 'Оқыту аяқталды. Енді алғашқы сұрауыңызды жасай аласыз.',
+    ok: 'Түсінікті',
+  },
+}
+
+const enZ: Extra3 = {
+  bookAsk: 'What to ask',
+  errs: {
+    purposeTitle: 'What this section is for',
+    purpose:
+      'We openly show where the system makes mistakes: first the result on 10 real listings, then the numbers on synthetic data. This helps you judge how far to trust the check.',
+    realHeadline: '10 real listings (Krisha.kz, OLX)',
+    ok: 'correct',
+    errors: 'errors',
+    disputed: 'disputed',
+    of: 'of {n}',
+    realNote: 'There are no reference labels: the assessment is manual and preliminary. The rules were not tuned on these listings.',
+    synthBadge: 'synthetic data, numbers are inflated',
+    synthNote: 'The same team wrote the data generator and the rules, so the match is nearly perfect. Quality on real listings is lower — see the block above.',
+  },
+  flow: {
+    title: 'How it works',
+    steps: [
+      { title: 'You paste the text', text: 'A listing from Krisha, OLX or social media.' },
+      { title: 'The system checks the registry', text: 'Finds the building, the basis and payment schemes. Code computes the statuses.' },
+      { title: 'You get the book', text: 'A 9-item Codex with evidence and questions for the seller.' },
+    ],
+    start: 'Take the tour',
+  },
+  guide: {
+    title: 'Tour',
+    progress: 'Step {n} of {total}',
+    skip: 'Skip',
+    next: 'Next',
+    later: 'Later',
+    example: 'Insert example',
+    steps: [
+      'Paste the listing text into this field. Press “Insert example” to try a demo listing.',
+      'Press “Check”.',
+      'This is the result: the colour is the review priority, below is the reason in plain words.',
+      'Open the Adal Kodeks book — tap the cover.',
+      'Turn the Codex pages: the “Next” button, a swipe or the arrow keys.',
+      'Press “What to ask” to open the questions for the seller.',
+      'Choose a question and press “Send to developer”.',
+    ],
+    chatStep: 'Choose the developer on the left and press “Send”.',
+    done: 'The tour is over. Now you can make your first request.',
+    ok: 'Got it',
+  },
+}
+
+export type Dict = Base & Extra & Extra2 & Extra3
 
 export const dictionaries: Record<Lang, Dict> = {
-  ru: { ...ru, ...ruX, ...ruY },
-  kk: { ...kk, ...kkX, ...kkY },
-  en: { ...en, ...enX, ...enY },
+  ru: { ...ru, ...ruX, ...ruY, ...ruZ },
+  kk: { ...kk, ...kkX, ...kkY, ...kkZ },
+  en: { ...en, ...enX, ...enY, ...enZ },
 }

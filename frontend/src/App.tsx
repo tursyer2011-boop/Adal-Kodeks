@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import { GuideProvider } from './components/Guide'
 import { Layout } from './components/Layout'
 import { About } from './pages/About'
 import { DevChat } from './pages/DevChat'
@@ -8,6 +9,7 @@ import { Specialist } from './pages/Specialist'
 
 export default function App() {
   return (
+    <GuideProvider>
     <Layout>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -18,5 +20,6 @@ export default function App() {
         <Route path="*" element={<Home />} />
       </Routes>
     </Layout>
+    </GuideProvider>
   )
 }

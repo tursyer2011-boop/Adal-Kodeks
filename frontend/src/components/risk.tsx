@@ -65,7 +65,7 @@ export function RiskCard({ risk, reason }: { risk: Risk; reason?: string }) {
   const { t } = useLang()
   const s = RISK_STYLE[risk]
   return (
-    <section className={`rounded-2xl border-l-8 border p-6 shadow-sm sm:p-8 ${s.card}`} aria-live="polite">
+    <section data-guide="risk-card" className={`card-in rounded-2xl border-l-8 border p-6 shadow-sm sm:p-8 ${s.card} ${risk === 'red' || risk === 'yellow' ? 'risk-pulse ' + s.text : ''}`} aria-live="polite">
       <p className="text-sm font-medium uppercase tracking-wide text-slate-600">{t.risk.caption}</p>
       <div className="mt-2 flex items-center gap-3">
         <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${risk === 'yellow' ? 'text-slate-900' : 'text-white'} ${s.dot}`}>

@@ -178,7 +178,7 @@ export function DevChat() {
               </dl>
               <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#f3efe6] p-4" aria-live="polite">
                 {msgs.map((m, i) => (
-                  <div key={i} className={`flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`}>
+                  <div key={i} data-guide={m.from === 'me' ? 'dev-msg' : undefined} className={`card-in flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`}>
                     <div
                       className={`max-w-[85%] rounded-2xl px-4 py-2 shadow-sm ${m.from === 'me' ? 'rounded-br-sm bg-navy text-white' : 'rounded-bl-sm bg-white text-slate-900'}`}
                     >

@@ -24,7 +24,7 @@ function CodexRow({ item, open, onToggle, result }: { item: CodexItem; open: boo
         </svg>
       </button>
       {open && (
-        <div className="border-t border-slate-100 px-4 py-4">
+        <div className="expand-in border-t border-slate-100 px-4 py-4">
           <CodexItemBody item={item} result={result} />
         </div>
       )}

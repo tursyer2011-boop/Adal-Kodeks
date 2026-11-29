@@ -257,7 +257,15 @@ export function CodexBook({
     <div className="mx-auto max-w-3xl">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-600">{t.book.swipeHint}</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-guide="book-ask"
+            onClick={() => go(total - 1)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-amber-500 px-3 text-sm font-semibold text-navy hover:bg-amber-400"
+          >
+            <MessageCircleQuestion className="h-4 w-4" aria-hidden /> {t.bookAsk}
+          </button>
           <button type="button" onClick={onList} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700">
             <List className="h-4 w-4" aria-hidden /> {t.book.asList}
           </button>
@@ -277,6 +285,7 @@ export function CodexBook({
       <div
         className="book-stage"
         data-guide="book-pages"
+        data-page={idx}
         onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           if (touchX.current === null) return
