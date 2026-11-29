@@ -32,6 +32,29 @@ make dev-frontend   # интерфейс: http://localhost:5173 (нужен за
 make validate       # проверка данных в data/
 ```
 
+### Запуск через Docker (без make)
+
+Из корня репозитория. `data/` монтируется только на чтение, результат пишется в `output/`. Контейнеру ключи не нужны: predict работает только на правилах.
+
+Windows (PowerShell):
+
+```powershell
+docker build -t adal-kodeks backend
+docker run --rm -v "${PWD}\data:/data:ro" -v "${PWD}\output:/out" adal-kodeks check --listings /data/listings_val.jsonl --registry /data/registry.csv /data/registry_synthetic.csv --prices /data/market_prices.csv /data/market_prices_synthetic.csv --out /out/predictions_val.jsonl
+docker run --rm -v "${PWD}\data:/data:ro" -v "${PWD}\output:/out" adal-kodeks validate --listings /data/listings_val.jsonl --predictions /out/predictions_val.jsonl
+```
+
+Linux / macOS:
+
+```bash
+docker build -t adal-kodeks backend
+docker run --rm -v "$PWD/data:/data:ro" -v "$PWD/output:/out" adal-kodeks check   --listings /data/listings_val.jsonl   --registry /data/registry.csv /data/registry_synthetic.csv   --prices /data/market_prices.csv /data/market_prices_synthetic.csv   --out /out/predictions_val.jsonl
+docker run --rm -v "$PWD/data:/data:ro" -v "$PWD/output:/out" adal-kodeks validate   --listings /data/listings_val.jsonl --predictions /out/predictions_val.jsonl
+```
+
+Проверено 29.11.2026, Docker 29.9.3 (Docker Desktop, Windows): образ собирается, 53 объявления обрабатываются за 0,9 с,
+`adal validate` проходит, результат побайтно совпадает с `data/predictions_val.jsonl`.
+
 Без make (Windows, из `backend/`):
 
 ```bash
@@ -193,7 +216,6 @@ py -3.12 -m venv .venv
 Другие ограничения:
 - Записи прокуратуры от 04.11.2024 открыты бессрочно, поэтому объявления 2026 года по этим ЖК получают `green`. Актуальность на 2026 год не проверена.
 - Название, указывающее на одну запись без привязки к корпусу (13 ЖК из брифа), даёт `matched` и `insufficient_data` — спорное решение, см. `docs/annotation.md`.
-- `make predict` в Docker не проверялся на этой машине: Docker не установлен. Шаги Dockerfile повторены в чистом venv на Python 3.12, предсказания совпали.
 
 ## Сторонние компоненты и AI-инструменты
 

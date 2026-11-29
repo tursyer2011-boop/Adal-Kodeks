@@ -10,7 +10,7 @@ AI Hackathon 2026, трек **Adal Baspana**: предварительная п�
 | Артефакт | Где | Статус |
 |---|---|---|
 | Код, Makefile, README | корень репозитория | готово |
-| `make predict` в Docker | `backend/Dockerfile`, `Makefile` | готово; на машине команды Docker не установлен, шаги образа проверены в чистом venv на Python 3.12 |
+| `make predict` в Docker | `backend/Dockerfile`, `Makefile`, команды в README | готово, проверено в Docker 29.9.3 |
 | `data/registry.csv` с источниками | `data/` | 18 записей: 5 из gov.kz (прокуратура), 13 со статусом unknown — первоисточник не найден |
 | `data/market_prices.csv` | `data/` | структура и скрипт расчёта готовы; данных нет, так как нет реальных объявлений (учебные медианы — `market_prices_synthetic.csv`) |
 | Размеченные объявления train / val | `data/listings_*.jsonl`, `data/labels_*.jsonl` | 103 / 53, все синтетические; реальные объявления не собраны |
