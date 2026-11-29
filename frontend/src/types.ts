@@ -126,6 +126,10 @@ export interface CheckResult {
   price: MarketPrice | null
   missing: MissingKey[]
   source: DataSource
+  /** признаки, которые добавил ИИ-слой (цитата проверена кодом) */
+  llmFlags: Flag[]
+  /** вызывался ли ИИ-слой для этого объявления */
+  llmCalled: boolean
 }
 
 export interface SpecialistRow {
@@ -145,7 +149,27 @@ export interface ErrorExample {
   listing_text: string
   expected: string
   got: string
-  reason_key: 'paraphrase' | 'latin' | 'zero_amount' | 'unquoted_developer'
+  reason_key: 'paraphrase' | 'latin' | 'zero_amount' | 'unquoted_developer' | 'address_parse' | 'house_mismatch' | 'card_price'
+}
+
+export interface RealRow {
+  listing_id: string
+  source: string
+  complex_text: string | null
+  match_status: MatchStatus
+  complex_id: string | null
+  flags: Flag[]
+  risk: Risk
+  price_kind: PriceKind
+  llm_diff: string[] | null
+  verdict: 'ok' | 'error' | 'disputed' | null
+  comment: string | null
+}
+
+export interface HardCaseBlock {
+  risk_accuracy: number | null
+  recall_red: number | null
+  macro_f1_flags: number | null
 }
 
 export interface MetricsView {
@@ -155,6 +179,8 @@ export interface MetricsView {
   n?: number
   nKk?: number
   syntheticShare?: number
+  real?: { n: number; ok: number; errors: number; disputed: number; rows: RealRow[] }
+  hard?: { n: number; rules: HardCaseBlock; llm: HardCaseBlock }
 }
 
 export interface SpecialistData {

@@ -13,7 +13,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function EvidenceDetail({ ev, showFlag = true }: { ev: Evidence; showFlag?: boolean }) {
+export function EvidenceDetail({ ev, showFlag = true, aiFound = false }: { ev: Evidence; showFlag?: boolean; aiFound?: boolean }) {
   const { t } = useLang()
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -27,12 +27,19 @@ export function EvidenceDetail({ ev, showFlag = true }: { ev: Evidence; showFlag
         )}
       </p>
       {ev.type === 'text' && (
-        <blockquote className="border-l-4 border-amber-400 pl-3 text-base text-slate-900">«{ev.quote}»</blockquote>
+        <>
+          <blockquote className="border-l-4 border-amber-400 pl-3 text-base text-slate-900">«{ev.quote}»</blockquote>
+          {aiFound && (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800">
+              ✦ {t.result.aiFound}
+            </p>
+          )}
+        </>
       )}
       {ev.type === 'registry' && (
         <dl className="text-sm">
           <Row label={t.ev.complex_id}>{ev.complex_id}</Row>
-          <Row label={t.ev.source_ref}>{ev.source_ref}</Row>
+          <Row label={t.ev.source_ref}><SourceRef value={ev.source_ref} /></Row>
           {ev.date && <Row label={t.ev.date}>{ev.date}</Row>}
           <Row label={t.ev.field}>{ev.field}</Row>
           <Row label={t.ev.value}>{ev.value}</Row>
@@ -61,6 +68,20 @@ export function EvidenceDetail({ ev, showFlag = true }: { ev: Evidence; showFlag
         </dl>
       )}
     </div>
+  )
+}
+
+/** source_ref: ссылка кликабельна, дата обращения остаётся текстом. */
+export function SourceRef({ value }: { value: string }) {
+  const m = /(https?:\/\/\S+)(.*)/.exec(value)
+  if (!m) return <>{value}</>
+  return (
+    <>
+      <a href={m[1]} target="_blank" rel="noreferrer" className="text-brand underline underline-offset-2 break-all">
+        {m[1]}
+      </a>
+      {m[2]}
+    </>
   )
 }
 

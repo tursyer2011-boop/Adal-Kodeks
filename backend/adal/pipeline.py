@@ -31,6 +31,7 @@ class CheckContext:
     month: str
     missing: list[str] = field(default_factory=list)
     llm_flags: list[str] = field(default_factory=list)   # флаги, добавленные LLM-слоем
+    llm_called: bool = False
 
 
 def district_of(listing: dict) -> str | None:
@@ -57,6 +58,7 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
     flags: list[str] = []
     evidence: list[dict] = []
     llm_flags: list[str] = []
+    llm_called = False
 
     # объект
     if m.status == "not_found":
@@ -79,6 +81,7 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
         if not found and llm is not None and llm.enabled:
             found = llm.extract_schemes(text)
             llm_flags = [tf.flag for tf in found]
+            llm_called = True
         for tf in found:
             flags.append(tf.flag)
             evidence.append({"flag": tf.flag, "type": "text", "quote": tf.quote})
@@ -125,7 +128,7 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
     }
     ctx = CheckContext(match=m, complex=cx, record=rec, construction_status=cstatus, basis_status=basis,
                        median=median, district_id=district, month=month, missing=missing,
-                       llm_flags=llm_flags)
+                       llm_flags=llm_flags, llm_called=llm_called)
     return pred, ctx
 
 

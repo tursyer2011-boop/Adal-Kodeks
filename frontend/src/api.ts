@@ -17,12 +17,15 @@ import type {
   CheckInput,
   CheckResult,
   DataSource,
+  Flag,
+  HardCaseBlock,
   Listing,
   MarketPrice,
   MetricPair,
   MetricsView,
   MissingKey,
   Prediction,
+  RealRow,
   RegistryRecord,
   SpecialistData,
   SpecialistRow,
@@ -74,6 +77,8 @@ interface ApiCheckResponse {
   }
   missing_ui: string[]
   price: MarketPrice | null
+  llm_flags?: Flag[]
+  llm_called?: boolean
 }
 
 export async function checkListing(input: CheckInput): Promise<CheckResult | null> {
@@ -117,6 +122,8 @@ export async function checkListing(input: CheckInput): Promise<CheckResult | nul
       price: b.price,
       missing: b.missing_ui.filter((m): m is MissingKey => (MISSING_KEYS as string[]).includes(m)),
       source: 'api',
+      llmFlags: b.llm_flags ?? [],
+      llmCalled: Boolean(b.llm_called),
     }
   } catch (e) {
     if (e instanceof NetworkError) return mockCheck(input.text)
@@ -133,7 +140,7 @@ function mockCheck(text: string): CheckResult | null {
   const price = listing.district_id
     ? (marketPrices.find((p) => p.district_id === listing.district_id && p.month === month) ?? null)
     : null
-  return { listing, prediction, registry: reg, price, missing: missingInfo[listing.listing_id] ?? [], source: 'mock' }
+  return { listing, prediction, registry: reg, price, missing: missingInfo[listing.listing_id] ?? [], source: 'mock', llmFlags: [], llmCalled: false }
 }
 
 // ------------------------------------------------------------------ примеры
@@ -190,6 +197,51 @@ export async function uploadBatch(file: File): Promise<BatchResult> {
   return request<BatchResult>('/batch', { method: 'POST', body: fd })
 }
 
+/**
+ * Excel для специалиста. Основной путь — оформленный файл с бэкенда (GET /specialist/export.xlsx).
+ * Без API — простой файл через SheetJS из переданных строк. Возвращает имя сохранённого файла.
+ */
+export async function downloadSpecialistExcel(date: string, query: string, group: boolean, rows: SpecialistRow[]): Promise<string> {
+  const qs = new URLSearchParams()
+  if (date === 'all') qs.set('all_dates', 'true')
+  else qs.set('date', date)
+  if (query.trim()) qs.set('q', query.trim())
+  if (group) qs.set('group_by_developer', 'true')
+  try {
+    const r = await fetch(`${API_URL}/specialist/export.xlsx?${qs}`)
+    if (!r.ok) throw new Error(`API ${r.status}`)
+    const blob = await r.blob()
+    const cd = r.headers.get('Content-Disposition') ?? ''
+    const name = /filename="([^"]+)"/.exec(cd)?.[1] ?? 'adal-kodeks.xlsx'
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    return name
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e
+    const { utils, writeFile } = await import('xlsx')
+    const data = rows.map((r) => ({
+      ID: r.listing.listing_id,
+      Риск: r.prediction.risk,
+      ЖК: r.complexName ?? '',
+      Застройщик: r.developer ?? '',
+      Признаки: r.prediction.flags.join(', '),
+      Дата: r.listing.date.split('-').reverse().join('.'),
+      Текст: r.listing.text,
+    }))
+    const wb = utils.book_new()
+    utils.book_append_sheet(wb, utils.json_to_sheet(data), 'Объявления')
+    const name = `adal-kodeks-demo.xlsx`
+    writeFile(wb, name)
+    return name
+  }
+}
+
 // ------------------------------------------------------------------ метрики
 
 interface ApiMetricBlock {
@@ -203,6 +255,8 @@ interface ApiMetrics {
   n_kk_mixed: number
   synthetic_share: number
   metrics: Record<'all' | 'kk_mixed', { ours: ApiMetricBlock; baseline: ApiMetricBlock }>
+  real?: { n: number; ok: number; errors: number; disputed: number; rows: RealRow[] }
+  llm?: { enabled: boolean; splits?: Record<string, { n: number; rules: HardCaseBlock; rules_llm: HardCaseBlock }> }
 }
 
 export async function getMetrics(): Promise<MetricsView> {
@@ -224,6 +278,10 @@ export async function getMetrics(): Promise<MetricsView> {
       n: m.n,
       nKk: m.n_kk_mixed,
       syntheticShare: m.synthetic_share,
+      real: m.real,
+      hard: m.llm?.splits?.hard_cases
+        ? { n: m.llm.splits.hard_cases.n, rules: m.llm.splits.hard_cases.rules, llm: m.llm.splits.hard_cases.rules_llm }
+        : undefined,
     }
   } catch {
     return { metrics: demoMetrics, errors: knownErrors, source: 'mock' }

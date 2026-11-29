@@ -520,4 +520,7 @@ export const knownErrors: ErrorExample[] = [
   { listing_text: 'ZhK Demo Zhuldyz korpus 1, bron 300 000 tg', expected: 'early_booking', got: '—', reason_key: 'latin' },
   { listing_text: 'Бронь — 0 тенге. ДДУ.', expected: '—', got: 'early_booking', reason_key: 'zero_amount' },
   { listing_text: 'Застройщик ТОО Иной Строй, продажа по ДДУ', expected: 'developer_mismatch', got: '—', reason_key: 'unquoted_developer' },
+  { listing_text: 'L-REAL-010: ЖК «Кереге», 17 мкр, 87/4 д', expected: 'not_found', got: 'insufficient_data', reason_key: 'address_parse' },
+  { listing_text: 'L-REAL-004: ЖК «Премьер», 14 мкр, 86 дом', expected: 'insufficient_data', got: 'green (запись: дом 84)', reason_key: 'house_mismatch' },
+  { listing_text: 'Реальные объявления: цена только в карточке', expected: 'price_kind = full', got: 'unknown', reason_key: 'card_price' },
 ]

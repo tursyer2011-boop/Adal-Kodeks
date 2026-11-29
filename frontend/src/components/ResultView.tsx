@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react'
 import { invalidQuotes, splitAdvice } from '../api'
 import { buildCodex, type CodexItem, type CodexStatus } from '../codex'
 import { useLang } from '../lang'
-import type { CheckResult } from '../types'
-import { EvidenceDetail, HighlightedText } from './Evidence'
+import type { CheckResult, Flag, RegistryRecord } from '../types'
+import { EvidenceDetail, HighlightedText, SourceRef } from './Evidence'
+
+const LAW_URL = 'https://adilet.zan.kz/rus/docs/Z1600000486'
 import { RiskCard } from './risk'
 
 const STATUS_ICON: Record<CodexStatus, { sym: string; cls: string }> = {
@@ -13,8 +15,9 @@ const STATUS_ICON: Record<CodexStatus, { sym: string; cls: string }> = {
   na: { sym: '—', cls: 'bg-risk-na-bg text-risk-na border-risk-na' },
 }
 
-function CodexRow({ item, open, onToggle }: { item: CodexItem; open: boolean; onToggle: () => void }) {
+function CodexRow({ item, open, onToggle, llmFlags, registry }: { item: CodexItem; open: boolean; onToggle: () => void; llmFlags: Flag[]; registry: RegistryRecord | null }) {
   const { t } = useLang()
+  const law = t.codexLaw[item.key]
   const s = STATUS_ICON[item.status]
   return (
     <li className="rounded-2xl border border-slate-200 bg-white">
@@ -39,8 +42,28 @@ function CodexRow({ item, open, onToggle }: { item: CodexItem; open: boolean; on
         <div className="space-y-3 border-t border-slate-100 px-4 py-4">
           {item.note && <p className="text-sm text-slate-700">{t.codexNotes[item.note]}</p>}
           {item.evidence.length > 0
-            ? item.evidence.map((ev, i) => <EvidenceDetail key={i} ev={ev} showFlag={!item.derived} />)
+            ? item.evidence.map((ev, i) => (
+                <EvidenceDetail key={i} ev={ev} showFlag={!item.derived} aiFound={ev.type === 'text' && llmFlags.includes(ev.flag)} />
+              ))
             : !item.note && <p className="text-sm text-slate-600">{t.result.noEvidence}</p>}
+          <div className="space-y-1 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <p>
+              ⚖{' '}
+              {law ? (
+                <a href={LAW_URL} target="_blank" rel="noreferrer" className="text-brand underline underline-offset-2">
+                  {t.result.law}, {law}
+                </a>
+              ) : (
+                t.result.lawNone
+              )}
+            </p>
+            {registry?.source_ref && (
+              <p>
+                🗂 {t.result.registrySource}: <SourceRef value={registry.source_ref} />
+                {registry.valid_from ? ` · ${registry.valid_from}` : ''}
+              </p>
+            )}
+          </div>
         </div>
       )}
     </li>
@@ -102,6 +125,17 @@ export function ResultView({ result }: { result: CheckResult }) {
     <div className="space-y-6">
       <RiskCard risk={prediction.risk} />
 
+      {result.llmCalled && (
+        <p className="flex flex-wrap items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50 px-5 py-3 text-violet-900">
+          <span className="rounded-full bg-violet-600 px-3 py-0.5 text-sm font-semibold text-white">✦ {t.result.aiUsed}</span>
+          <span>
+            {result.llmFlags.length
+              ? `${t.result.aiAdded}: ${result.llmFlags.map((f) => t.flags[f]).join(', ')}`
+              : t.result.aiNone}
+          </span>
+        </p>
+      )}
+
       <section className="grid gap-3 rounded-3xl border border-slate-200 bg-white p-6 sm:grid-cols-3">
         <div className="sm:col-span-2">
           <p className="text-sm text-slate-600">{t.result.object}</p>
@@ -156,6 +190,20 @@ export function ResultView({ result }: { result: CheckResult }) {
         </div>
 
         <div className={evidenceMode ? 'grid gap-6 lg:grid-cols-2' : ''}>
+          <div className="space-y-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+            <p className="mb-2 font-semibold text-slate-800">{t.result.legendTitle}</p>
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {(['ok', 'fail', 'unknown', 'na'] as CodexStatus[]).map((st) => (
+                <li key={st} className="flex items-start gap-2 text-slate-700">
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${STATUS_ICON[st].cls}`} aria-hidden>
+                    {STATUS_ICON[st].sym}
+                  </span>
+                  {t.result.legend[st]}
+                </li>
+              ))}
+            </ul>
+          </div>
           <ul className="space-y-2">
             {codex.map((item) => (
               <CodexRow
@@ -163,9 +211,12 @@ export function ResultView({ result }: { result: CheckResult }) {
                 item={item}
                 open={openKey === item.key}
                 onToggle={() => setOpenKey(openKey === item.key ? null : item.key)}
+                llmFlags={result.llmFlags}
+                registry={registry}
               />
             ))}
           </ul>
+          </div>
 
           {evidenceMode && (
             <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -176,7 +227,7 @@ export function ResultView({ result }: { result: CheckResult }) {
                 {bad.length > 0 && <p className="mt-3 text-sm font-semibold text-risk-red">⚠ quote is not a substring: {bad.join(' | ')}</p>}
               </div>
               {prediction.evidence.map((ev, i) => (
-                <EvidenceDetail key={i} ev={ev} />
+                <EvidenceDetail key={i} ev={ev} aiFound={ev.type === 'text' && result.llmFlags.includes(ev.flag)} />
               ))}
             </aside>
           )}

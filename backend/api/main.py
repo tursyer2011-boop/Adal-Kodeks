@@ -73,8 +73,11 @@ def _load_store() -> None:
                     r = json.loads(line)
                     STORE[r["listing"]["listing_id"]] = _row(r["listing"], r["prediction"])
         return
-    demo = DATA / "listings_val.jsonl"  # демо-набор (синтетика), пока не загружен свой файл
-    if demo.exists():
+    # пока не загружен свой файл: реальные объявления (оценочная выборка) + синтетическая валидация
+    for name in ("listings_real.jsonl", "listings_val.jsonl"):
+        demo = DATA / name
+        if not demo.exists():
+            continue
         for line in demo.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 l = json.loads(line)
@@ -141,6 +144,7 @@ def check_listing(req: CheckRequest) -> dict:
         },
         "missing": ctx.missing,
         "llm_flags": ctx.llm_flags,
+        "llm_called": ctx.llm_called,
         "missing_ui": _missing_ui(pred, ctx),
         "price": None if not ctx.median else {"district_id": ctx.district_id, "month": ctx.month,
                                               "median_kzt_m2": ctx.median},
@@ -187,6 +191,38 @@ async def batch(file: UploadFile = File(..., description="JSONL в формат�
         counts[r["prediction"]["risk"]] += 1
     return {"processed": len(rows), "errors": errors[:50], "risk_counts": counts, "saved_to": out.name,
             "predictions": [r["prediction"] for r in rows]}
+
+
+def _filtered_rows(date_: str | None, q: str | None, all_dates: bool) -> tuple[list[dict], list[str], str | None]:
+    rows = list(STORE.values())
+    dates = sorted({r["listing"]["date"] for r in rows})
+    day = date_ or (dates[-1] if dates else None)
+    if not all_dates and day:
+        rows = [r for r in rows if r["listing"]["date"] == day]
+    if q:
+        ql = q.lower()
+        rows = [r for r in rows if any(ql in (s or "").lower() for s in
+                                       (r["complex_name"], r["developer"], r["listing"]["text"], r["listing"].get("address_raw")))]
+    rows.sort(key=lambda r: (RISK_ORDER.index(r["prediction"]["risk"]), r["listing"]["listing_id"]))
+    return rows, dates, day
+
+
+@app.get("/specialist/export.xlsx")
+def specialist_export(date_: str | None = Query(None, alias="date"), q: str | None = None, all_dates: bool = False,
+                      group_by_developer: bool = False):
+    """Excel для специалиста: русские заголовки, перенос текста, заморозка заголовка, автофильтр, даты ДД.ММ.ГГГГ,
+    второй лист «Доказательства»."""
+    from fastapi.responses import Response
+
+    from .export import build_workbook
+
+    rows, _, day = _filtered_rows(date_, q, all_dates)
+    if group_by_developer:
+        rows.sort(key=lambda r: ((r["developer"] or "яяя"), RISK_ORDER.index(r["prediction"]["risk"])))
+    data = build_workbook(rows)
+    name = f"adal-kodeks-{'vse-daty' if all_dates or not day else day}.xlsx"
+    return Response(content=data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"', "Access-Control-Expose-Headers": "Content-Disposition"})
 
 
 def _quote(pred: dict) -> str | None:

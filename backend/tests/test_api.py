@@ -125,3 +125,18 @@ def test_examples_and_check_extras(client, tmp_path):
     assert "basis_document" in orman["missing_ui"]
     rows = client.get("/specialist", params={"all_dates": True}).json()["rows"]
     assert all("prediction" in r and "listing" in r for r in rows)
+
+
+def test_excel_export(client):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    r = client.get("/specialist/export.xlsx", params={"all_dates": True})
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    wb = load_workbook(BytesIO(r.content))
+    assert wb.sheetnames == ["Объявления", "Доказательства"]
+    ws = wb["Объявления"]
+    assert ws["A1"].value == "Приоритет проверки" and ws.freeze_panes == "A2" and ws.auto_filter.ref
+    assert ws["F2"].number_format == "DD.MM.YYYY" and ws["E2"].alignment.wrap_text
+    assert wb["Доказательства"].max_row > 1

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getSpecialistRows, uploadBatch } from '../api'
+import { downloadSpecialistExcel, getSpecialistRows, uploadBatch } from '../api'
 import { DemoBadge } from '../components/Layout'
 import { RISK_ORDER, RiskChip } from '../components/risk'
 import { useLang } from '../lang'
@@ -70,28 +70,17 @@ export function Specialist() {
     return [...map.entries()].map(([name, rows]) => ({ name, rows }))
   }, [visible, group, t])
 
+  const [toast, setToast] = useState<string | null>(null)
   const exportExcel = async () => {
-    const { utils, writeFile } = await import('xlsx')
-    const c = t.specialist.cols
-    const data = groups.flatMap((g) =>
-      g.rows.map((r) => ({
-        listing_id: r.listing.listing_id,
-        [c.risk]: t.risk.labels[r.prediction.risk],
-        risk: r.prediction.risk,
-        [c.complex]: r.complexName ?? t.specialist.notMatched,
-        complex_id: r.prediction.complex_id ?? '',
-        [c.developer]: r.developer ?? '',
-        [c.flags]: r.prediction.flags.join(', '),
-        [c.quote]: firstQuote(r),
-        [c.date]: r.listing.date,
-        text: r.listing.text,
-      })),
-    )
-    const ws = utils.json_to_sheet(data)
-    const wb = utils.book_new()
-    utils.book_append_sheet(wb, ws, 'listings')
-    writeFile(wb, `adal-kodeks-review-${new Date().toISOString().slice(0, 10)}.xlsx`)
+    try {
+      const name = await downloadSpecialistExcel(date, query, group, visible)
+      setToast(t.specialist.excelSaved.replace('{name}', name))
+    } catch (e) {
+      setToast(`${t.specialist.excelError}: ${String(e)}`)
+    }
+    setTimeout(() => setToast(null), 7000)
   }
+
 
   const c = t.specialist.cols
 
@@ -105,6 +94,11 @@ export function Specialist() {
 
       {source === 'mock' && (
         <p className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-amber-900">{t.specialist.apiOffline}</p>
+      )}
+      {toast && (
+        <p role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto max-w-md rounded-2xl bg-slate-900 px-5 py-4 text-center text-white shadow-lg md:bottom-8">
+          ⬇ {toast}
+        </p>
       )}
       {uploadMsg && <p className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-slate-800">{uploadMsg}</p>}
 
