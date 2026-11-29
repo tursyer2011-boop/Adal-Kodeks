@@ -13,7 +13,7 @@ export function About() {
         <h2 className="mb-4 text-xl font-semibold">{t.about.stepsTitle}</h2>
         <ol className="grid gap-4 md:grid-cols-3">
           {t.about.steps.map((s, i) => (
-            <li key={s.title} className="rounded-3xl border border-slate-200 bg-white p-6">
+            <li key={s.title} className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-lg font-bold text-white" aria-hidden>
                 {i + 1}
               </span>
@@ -28,7 +28,7 @@ export function About() {
         <h2 className="mb-4 text-xl font-semibold">{t.about.principlesTitle}</h2>
         <ul className="grid gap-4 sm:grid-cols-2">
           {t.about.principles.map((p) => (
-            <li key={p.title} className="rounded-3xl border border-brand/20 bg-brand-soft p-6">
+            <li key={p.title} className="rounded-2xl border border-brand/20 bg-brand-soft p-6">
               <h3 className="text-lg font-semibold text-brand">{p.title}</h3>
               <p className="mt-2 text-slate-800">{p.text}</p>
             </li>

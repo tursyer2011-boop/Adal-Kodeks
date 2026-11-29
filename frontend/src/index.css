@@ -2,8 +2,8 @@
 
 @theme {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand: #0f3d3e;
-  --color-brand-soft: #e6f0ef;
+  --color-brand: #0f766e;
+  --color-brand-soft: #e3f3f0;
   --color-risk-red: #b42318;
   --color-risk-red-bg: #fef3f2;
   --color-risk-yellow: #b54708;
@@ -22,7 +22,7 @@ html {
 }
 
 body {
-  @apply bg-stone-50 text-slate-900 font-sans antialiased;
+  @apply bg-[#f4f7f7] text-slate-900 font-sans antialiased;
 }
 
 :focus-visible {

@@ -84,7 +84,7 @@ function Questions({ questions }: { questions: string[] }) {
     }
   }
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6">
+    <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xl font-semibold">{t.result.questionsTitle}</h3>
         <button
@@ -136,7 +136,7 @@ export function ResultView({ result }: { result: CheckResult }) {
         </p>
       )}
 
-      <section className="grid gap-3 rounded-3xl border border-slate-200 bg-white p-6 sm:grid-cols-3">
+      <section className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6 sm:grid-cols-3">
         <div className="sm:col-span-2">
           <p className="text-sm text-slate-600">{t.result.object}</p>
           <p className="text-lg font-semibold">{registry?.name ?? t.result.objectUnknown}</p>
@@ -159,7 +159,7 @@ export function ResultView({ result }: { result: CheckResult }) {
       </section>
 
       {showMissing && (
-        <section className="rounded-3xl border-2 border-dashed border-risk-gray bg-risk-gray-bg p-6">
+        <section className="rounded-2xl border-2 border-dashed border-risk-gray bg-risk-gray-bg p-6">
           <h3 className="text-xl font-semibold">{t.result.missingTitle}</h3>
           {prediction.match_status === 'not_found' && <p className="mt-2 text-slate-700">{t.result.notFoundNote}</p>}
           <ul className="mt-3 space-y-2">
@@ -191,7 +191,7 @@ export function ResultView({ result }: { result: CheckResult }) {
 
         <div className={evidenceMode ? 'grid gap-6 lg:grid-cols-2' : ''}>
           <div className="space-y-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+          <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 text-sm">
             <p className="mb-2 font-semibold text-slate-800">{t.result.legendTitle}</p>
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {(['ok', 'fail', 'unknown', 'na'] as CodexStatus[]).map((st) => (
@@ -220,7 +220,7 @@ export function ResultView({ result }: { result: CheckResult }) {
 
           {evidenceMode && (
             <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6">
+              <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6">
                 <h4 className="font-semibold">{t.result.evidenceTitle}</h4>
                 <p className="mb-3 text-sm text-slate-600">{t.result.evidenceHint}</p>
                 <HighlightedText text={listing.text} quotes={quotes} active={activeQuote?.type === 'text' ? activeQuote.quote : null} />
@@ -234,7 +234,7 @@ export function ResultView({ result }: { result: CheckResult }) {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-6">
+      <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6">
         <h3 className="text-xl font-semibold">{t.result.adviceTitle}</h3>
         {lang === 'en' && (
           <p className="mt-2 inline-block rounded-lg bg-amber-100 px-2 py-1 text-sm font-medium text-amber-900">{t.result.enAdviceNote}</p>

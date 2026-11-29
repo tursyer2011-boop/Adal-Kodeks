@@ -16,7 +16,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export function EvidenceDetail({ ev, showFlag = true, aiFound = false }: { ev: Evidence; showFlag?: boolean; aiFound?: boolean }) {
   const { t } = useLang()
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
         {t.ev[ev.type]}
         {showFlag && (

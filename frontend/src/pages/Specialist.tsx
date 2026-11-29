@@ -100,9 +100,9 @@ export function Specialist() {
           ⬇ {toast}
         </p>
       )}
-      {uploadMsg && <p className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-slate-800">{uploadMsg}</p>}
+      {uploadMsg && <p className="rounded-2xl border border-slate-200/80 bg-white shadow-sm px-5 py-3 text-slate-800">{uploadMsg}</p>}
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 lg:flex-row lg:flex-wrap lg:items-center">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 lg:flex-row lg:flex-wrap lg:items-center">
         <label className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 font-medium">
           <span className="text-slate-600">{t.specialist.dateLabel}</span>
           <select value={date} onChange={(e) => setDate(e.target.value)} className="min-h-10 flex-1 bg-transparent focus:outline-none">
@@ -160,7 +160,7 @@ export function Specialist() {
           <div key={g.name ?? 'all'} className="space-y-3">
             {g.name && <h2 className="text-lg font-semibold text-brand">{g.name}</h2>}
             {g.rows.map((r) => (
-              <article key={r.listing.listing_id} className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
+              <article key={r.listing.listing_id} className="space-y-2 rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4">
                 <div className="flex items-center justify-between gap-2">
                   <RiskChip risk={r.prediction.risk} />
                   <span className="text-sm text-slate-600">{r.listing.date}</span>
@@ -177,7 +177,7 @@ export function Specialist() {
 
       {/* Десктоп: таблица */}
       {visible.length > 0 && (
-        <div className="hidden overflow-x-auto rounded-3xl border border-slate-200 bg-white md:block">
+        <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
