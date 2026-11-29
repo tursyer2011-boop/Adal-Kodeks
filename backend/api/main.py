@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from adal import media as media_mod
 from adal.chat import DISCLAIMER, build_system, clean_history, detect_lang
 from adal.claims import extract_claims, read_document
+from adal.links import allowed_urls, filter_links
 from adal.documents import DocumentError, extract_text
 from adal.llm import LLMClient, LLMError
 from adal.pipeline import check
@@ -48,6 +49,8 @@ REGISTRY = Registry.load(_files("ADAL_REGISTRY", "registry*.csv"))
 LLM = LLMClient() if os.environ.get("ADAL_USE_LLM", "1") != "0" else None
 PRICES = Prices.load(_files("ADAL_PRICES", "market_prices*.csv"))
 MEDIA = media_mod.load(DATA / "media_mentions.csv")
+# белый список ссылок: source_ref реестра + url из media_mentions.csv
+ALLOWED_URLS = allowed_urls((r.source_ref for c in REGISTRY for r in c.records), (m["url"] for m in MEDIA))
 
 # строки таблицы специалиста: {"listing":…, "prediction":…, "complex_name":…, "developer":…}
 STORE: dict[str, dict] = {}
@@ -394,6 +397,7 @@ async def document(file: UploadFile = File(...), allow_llm: bool = Form(False)) 
 @app.get("/media")
 def media(complex_id: str | None = None) -> dict:
     items = media_mod.for_complex(MEDIA, complex_id) if complex_id else MEDIA
+    items = [m for m in items if filter_links(m["url"], ALLOWED_URLS)[1] == []]
     return {"count": len(items), "items": items}
 
 
@@ -428,4 +432,6 @@ def chat(req: ChatRequest) -> dict:
         reply = LLM.chat(build_system(ctx, lang), history)
     except LLMError as e:
         raise HTTPException(503, {"message": f"Чат Adal AI временно недоступен: {e}. Попробуйте позже.", "lang": lang}) from None
-    return {"reply": reply, "lang": lang, "claims": new_claims, "disclaimer": DISCLAIMER[lang]}
+    reply, removed = filter_links(reply, ALLOWED_URLS)
+    return {"reply": reply, "lang": lang, "claims": new_claims, "disclaimer": DISCLAIMER[lang],
+            "removed_links": removed}

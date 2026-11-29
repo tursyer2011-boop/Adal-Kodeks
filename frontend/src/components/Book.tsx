@@ -36,7 +36,7 @@ function CodexPage({ item, n, result }: { item: CodexItem; n: number; result: Ch
   if (quote) tabs.push('quote')
   if (calc) tabs.push('calc')
   if (lookup) tabs.push('lookup')
-  if (result.media.length && (item.key === 'identified' || item.key === 'basis')) tabs.push('news')
+  if (result.media.length) tabs.push('news')
   const [tab, setTab] = useState<Tab | null>(tabs[0] ?? null)
 
   return (

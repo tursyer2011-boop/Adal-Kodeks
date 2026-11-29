@@ -143,3 +143,31 @@ def test_chat_language_follows_last_message(env, monkeypatch):
     r = client.post("/chat", json={"messages": msgs, "context": {"prediction": {"complex_id": None}}}).json()
     assert r["lang"] == "kk" and "казахском" in seen["system"]
     assert r["claims"] and r["claims"][0]["status"] == "claimed"  # слова собеседника — только заявление
+
+
+# ------------------------------------------------------------ ссылки только из проверенных файлов
+
+def test_links_only_from_files():
+    from adal.links import REMOVED, allowed_urls, filter_links
+    allowed = allowed_urls(["https://www.gov.kz/x/876286?lang=ru (обращение 2026-11-28)"], ["https://news.example/a"])
+    text = "См. https://www.gov.kz/x/876286?lang=ru и https://fake.example/new-url. Ещё https://news.example/a."
+    out, removed = filter_links(text, allowed)
+    assert "https://www.gov.kz/x/876286?lang=ru" in out and "https://news.example/a" in out
+    assert "fake.example" not in out and REMOVED in out
+    assert removed == ["https://fake.example/new-url"]
+
+
+def test_chat_strips_invented_links(env, monkeypatch):
+    client, _, m = env
+    real = next(r.source_ref for c in m.REGISTRY for r in c.records if r.source_ref.startswith("http")).split()[0]
+
+    class Fake:
+        enabled = True
+
+        def chat(self, system, history):
+            return f"Источник: {real}. Ещё есть статья https://invented.example/zhk-news"
+
+    monkeypatch.setattr(m, "LLM", Fake())
+    r = client.post("/chat", json={"messages": [{"role": "user", "content": "Есть разрешение?"}]}).json()
+    assert real in r["reply"] and "invented.example" not in r["reply"]
+    assert r["removed_links"] == ["https://invented.example/zhk-news"]
