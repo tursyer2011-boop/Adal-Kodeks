@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { invalidQuotes, splitAdvice } from '../api'
 import { buildCodex, riskReason, type CodexItem } from '../codex'
 import { useLang } from '../lang'
 import type { CheckResult, Claim } from '../types'
 import { AdalChat, SellerReply } from './AdalChat'
+import { CodexBook, supports3d } from './Book'
 import { ClaimList, CodexItemBody, fmtDate, Legend, MapButton, MediaBlock, StatusIcon } from './CodexParts'
 import { EvidenceDetail, HighlightedText } from './Evidence'
 import { RiskCard } from './risk'
@@ -74,6 +75,13 @@ export function ResultView({ result }: { result: CheckResult }) {
   const [evidenceMode, setEvidenceMode] = useState(false)
   const [claims, setClaims] = useState<Claim[]>([])
   const addClaims = (c: Claim[]) => setClaims((prev) => mergeClaims(prev, c))
+  const [view, setView] = useState<'book' | 'list'>(() => (supports3d() ? 'book' : 'list'))
+  const [seed, setSeed] = useState<{ text: string; n: number } | null>(null)
+  const chatRef = useRef<HTMLDivElement>(null)
+  const askAi = (q: string) => {
+    setSeed((s) => ({ text: q, n: (s?.n ?? 0) + 1 }))
+    requestAnimationFrame(() => chatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
 
   const quotes = prediction.evidence.flatMap((e) => (e.type === 'text' ? [e.quote] : []))
   const openItem = codex.find((c) => c.key === openKey)
@@ -130,12 +138,35 @@ export function ResultView({ result }: { result: CheckResult }) {
         </section>
       )}
 
+      {view === 'book' && (
+        <section aria-label={t.result.codexTitle} className="space-y-4">
+          <h3 className="text-xl font-semibold">{t.result.codexTitle}</h3>
+          <CodexBook result={result} codex={codex} summary={summary} questions={questions} onAskAi={askAi} onList={() => setView('list')} />
+          {claims.length > 0 && (
+            <div className="mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-white px-4 py-3">
+              <p className="mb-2 flex items-center gap-3 font-medium">
+                <StatusIcon status="unknown" />
+                {t.cx.claimsRow}
+              </p>
+              <ClaimList claims={claims} />
+            </div>
+          )}
+        </section>
+      )}
+
+      {view === 'list' && (
       <section>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h3 className="text-xl font-semibold">{t.result.codexTitle}</h3>
             <p className="text-sm text-slate-600">{t.result.codexHint}</p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          {supports3d() && (
+            <button type="button" onClick={() => setView('book')} className="min-h-11 rounded-xl border border-brand px-4 font-semibold text-brand hover:bg-brand-soft">
+              📖 {t.book.asBook}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setEvidenceMode((v) => !v)}
@@ -144,6 +175,7 @@ export function ResultView({ result }: { result: CheckResult }) {
           >
             {t.result.evidenceMode}
           </button>
+          </div>
         </div>
 
         <div className={evidenceMode ? 'grid gap-6 lg:grid-cols-2' : ''}>
@@ -181,9 +213,11 @@ export function ResultView({ result }: { result: CheckResult }) {
           )}
         </div>
       </section>
+      )}
 
       <MediaBlock media={result.media} />
 
+      {view === 'list' && (
       <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <h3 className="text-xl font-semibold">{t.result.adviceTitle}</h3>
         {lang === 'en' && <p className="mt-2 inline-block rounded-lg bg-amber-100 px-2 py-1 text-sm font-medium text-amber-900">{t.result.enAdviceNote}</p>}
@@ -192,14 +226,18 @@ export function ResultView({ result }: { result: CheckResult }) {
         </p>
       </section>
 
-      {questions.length > 0 && (
+      )}
+
+      {view === 'list' && questions.length > 0 && (
         <div lang={lang === 'kk' ? 'kk' : 'ru'}>
           <Questions questions={questions} />
         </div>
       )}
 
       <SellerReply claims={claims} onClaims={addClaims} />
-      <AdalChat result={result} claims={claims} onClaims={addClaims} />
+      <div ref={chatRef} className="scroll-mt-24">
+        <AdalChat result={result} claims={claims} onClaims={addClaims} seed={seed} />
+      </div>
     </div>
   )
 }

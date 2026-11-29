@@ -383,3 +383,43 @@ export function mapLinks(name: string | null, address: string | null): { gis: st
     google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`,
   }
 }
+
+// ------------------------------------------------------------------ реестр (чат с застройщиком)
+
+export interface RegistryItem {
+  complex_id: string
+  name: string
+  developer: string | null
+  construction_status: RegistryRecord['construction_status']
+  basis_status: RegistryRecord['basis_status']
+  valid_from: string | null
+  valid_to: string | null
+  source_ref: string | null
+  address: string | null
+  checked_at: string | null
+  synthetic: boolean
+}
+
+export async function getRegistry(): Promise<{ items: RegistryItem[]; source: DataSource }> {
+  try {
+    const b = await request<{ items: RegistryItem[] }>('/registry')
+    return { items: b.items, source: 'api' }
+  } catch {
+    return {
+      items: mockRegistry.map((r) => ({
+        complex_id: r.complex_id,
+        name: r.name,
+        developer: r.developer || null,
+        construction_status: r.construction_status,
+        basis_status: r.basis_status,
+        valid_from: r.valid_from,
+        valid_to: r.valid_to,
+        source_ref: r.source_ref,
+        address: null,
+        checked_at: null,
+        synthetic: true,
+      })),
+      source: 'mock',
+    }
+  }
+}

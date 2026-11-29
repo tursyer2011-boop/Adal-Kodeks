@@ -2,8 +2,12 @@
 
 @theme {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand: #0f766e;
-  --color-brand-soft: #e3f3f0;
+  --color-brand: #1e3a5f;
+  --color-brand-soft: #e8eef7;
+  --color-navy: #0f2442;
+  --color-amber: #d97706;
+  --color-amber-soft: #fef3c7;
+  --color-paper: #fffdf7;
   --color-risk-red: #b42318;
   --color-risk-red-bg: #fef3f2;
   --color-risk-yellow: #b54708;
@@ -22,7 +26,7 @@ html {
 }
 
 body {
-  @apply bg-[#f4f7f7] text-slate-900 font-sans antialiased;
+  @apply bg-[#f6f4ef] text-slate-900 font-sans antialiased;
 }
 
 :focus-visible {
@@ -35,4 +39,77 @@ mark.quote {
 }
 mark.quote-active {
   @apply bg-amber-400 ring-2 ring-amber-600;
+}
+
+/* ---------------- шапка с фото Актау (frontend/public/aktau.jpg); нет файла — остаётся градиент */
+.site-header {
+  background-color: #0f2442;
+  background-image: linear-gradient(120deg, rgba(15, 36, 66, 0.92), rgba(30, 58, 95, 0.82)), url('/aktau.jpg');
+  background-size: cover;
+  background-position: center 60%;
+}
+
+/* ---------------- книга Кодекса */
+.book-stage {
+  perspective: 2000px;
+  position: relative;
+}
+.book-page {
+  background: var(--color-paper);
+  background-image: linear-gradient(90deg, rgba(120, 90, 40, 0.14), rgba(120, 90, 40, 0) 22px);
+  border-radius: 6px 16px 16px 6px;
+  box-shadow: 0 1px 2px rgba(15, 36, 66, 0.08), 0 12px 30px -12px rgba(15, 36, 66, 0.35), inset 0 0 0 1px rgba(120, 90, 40, 0.12);
+}
+.book-cover {
+  background: radial-gradient(120% 90% at 30% 20%, #b42318 0%, #8a1c12 55%, #5c130c 100%);
+  border-radius: 8px 18px 18px 8px;
+  box-shadow: 0 2px 0 #3b0c07, 0 24px 40px -16px rgba(60, 10, 5, 0.6), inset 10px 0 18px -10px rgba(0, 0, 0, 0.55);
+}
+.book-cover-frame {
+  border: 2px solid rgba(245, 200, 110, 0.75);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 4px rgba(245, 200, 110, 0.18);
+}
+.leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  z-index: 5;
+  pointer-events: none;
+}
+.leaf-next {
+  animation: leaf-next 0.6s ease-in forwards;
+}
+.leaf-prev {
+  animation: leaf-prev 0.6s ease-out forwards;
+}
+.cover-opening {
+  transform-origin: left center;
+  animation: cover-open 0.7s ease-in forwards;
+}
+@keyframes leaf-next {
+  from { transform: rotateY(0deg); box-shadow: none; }
+  to { transform: rotateY(-180deg); box-shadow: 20px 0 40px rgba(0, 0, 0, 0.25); }
+}
+@keyframes leaf-prev {
+  from { transform: rotateY(-180deg); }
+  to { transform: rotateY(0deg); }
+}
+@keyframes cover-open {
+  from { transform: rotateY(0deg); opacity: 1; }
+  to { transform: rotateY(-120deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaf-next, .leaf-prev, .cover-opening {
+    animation: none !important;
+  }
+  .leaf { display: none; }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

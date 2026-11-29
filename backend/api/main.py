@@ -292,6 +292,7 @@ def registry(include_synthetic: bool = True) -> dict:
             "basis_status": rec.basis_status if rec else "unknown",
             "valid_from": rec.valid_from if rec else None, "valid_to": rec.valid_to if rec else None,
             "source_ref": rec.source_ref if rec else None,
+            "address": (rec.raw.get("address") or None) if rec else None,
             "checked_at": m.group(1) if m else None,
             "periods": len(c.records), "synthetic": c.synthetic,
         })

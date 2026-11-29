@@ -1,45 +1,24 @@
+import { BarChart3, Info, MessagesSquare, ShieldCheck, Table2, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import { LANG_LABELS, LANGS } from '../i18n'
 import { useLang } from '../lang'
+import { Logo } from './Logo'
 
-type NavKey = 'check' | 'specialist' | 'errors' | 'about'
+type NavKey = 'check' | 'specialist' | 'errors' | 'chat' | 'about'
 
-const NAV: { key: NavKey; to: string; icon: ReactNode }[] = [
-  {
-    key: 'check',
-    to: '/',
-    icon: <path d="M9 12l2 2 4-4M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7l7-4z" />,
-  },
-  {
-    key: 'specialist',
-    to: '/specialist',
-    icon: <path d="M4 6h16M4 12h16M4 18h10" />,
-  },
-  {
-    key: 'errors',
-    to: '/errors',
-    icon: <path d="M5 20V10M12 20V4M19 20v-7" />,
-  },
-  {
-    key: 'about',
-    to: '/about',
-    icon: <path d="M12 8h.01M11 12h1v5h1M12 21a9 9 0 100-18 9 9 0 000 18z" />,
-  },
+const NAV: { key: NavKey; to: string; icon: LucideIcon }[] = [
+  { key: 'check', to: '/', icon: ShieldCheck },
+  { key: 'chat', to: '/chat', icon: MessagesSquare },
+  { key: 'specialist', to: '/specialist', icon: Table2 },
+  { key: 'errors', to: '/errors', icon: BarChart3 },
+  { key: 'about', to: '/about', icon: Info },
 ]
-
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {children}
-    </svg>
-  )
-}
 
 export function LangSwitch() {
   const { lang, setLang, t } = useLang()
   return (
-    <div role="group" aria-label={t.langSwitch} className="inline-flex rounded-xl border border-slate-300 bg-white p-1">
+    <div role="group" aria-label={t.langSwitch} className="inline-flex rounded-xl border border-white/25 bg-white/10 p-1 backdrop-blur">
       {LANGS.map((l) => (
         <button
           key={l}
@@ -47,7 +26,7 @@ export function LangSwitch() {
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
           className={`min-h-10 min-w-11 rounded-lg px-3 text-sm font-semibold transition ${
-            lang === l ? 'bg-brand text-white' : 'text-slate-700 hover:bg-slate-100'
+            lang === l ? 'bg-amber-400 text-navy' : 'text-white/90 hover:bg-white/15'
           }`}
         >
           {LANG_LABELS[l]}
@@ -60,16 +39,14 @@ export function LangSwitch() {
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useLang()
   return (
-    <div className="min-h-dvh pb-24 md:pb-0">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div className="flex min-h-dvh flex-col pb-24 md:pb-0">
+      <header className="site-header sticky top-0 z-20 text-white shadow-lg shadow-navy/20">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <NavLink to="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-lg font-bold text-white" aria-hidden>
-              A
-            </span>
+          <NavLink to="/" className="flex items-center gap-3">
+            <Logo className="h-11 w-11 drop-shadow" title={t.logoAlt} />
             <span className="leading-tight">
-              <span className="block text-lg font-bold text-brand">{t.appName}</span>
-              <span className="hidden text-xs text-slate-600 sm:block">{t.tagline}</span>
+              <span className="block text-lg font-bold tracking-tight">{t.appName}</span>
+              <span className="hidden text-xs text-white/75 sm:block">{t.tagline}</span>
             </span>
           </NavLink>
           <nav className="hidden items-center gap-1 md:flex" aria-label="main">
@@ -79,9 +56,12 @@ export function Layout({ children }: { children: ReactNode }) {
                 to={n.to}
                 end={n.to === '/'}
                 className={({ isActive }) =>
-                  `rounded-xl px-4 py-2 font-medium transition ${isActive ? 'bg-brand-soft text-brand' : 'text-slate-700 hover:bg-slate-100'}`
+                  `inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 font-medium transition ${
+                    isActive ? 'bg-white text-navy shadow' : 'text-white/90 hover:bg-white/15'
+                  }`
                 }
               >
+                <n.icon className="h-4 w-4" aria-hidden />
                 {t.nav[n.key]}
               </NavLink>
             ))}
@@ -90,23 +70,30 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">{children}</main>
+
+      <footer className="border-t border-slate-200 bg-white/70">
+        <div className="mx-auto max-w-6xl space-y-1 px-4 py-5 text-xs text-slate-600 sm:px-6">
+          <p>{t.aiDisclaimer}</p>
+          {t.photoCredit && <p>📷 {t.photoCredit}</p>}
+        </div>
+      </footer>
 
       <nav
         className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="main mobile"
       >
-        <ul className="grid grid-cols-4">
+        <ul className="grid grid-cols-5">
           {NAV.map((n) => (
             <li key={n.key}>
               <NavLink
                 to={n.to}
                 end={n.to === '/'}
                 className={({ isActive }) =>
-                  `flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-medium ${isActive ? 'text-brand' : 'text-slate-600'}`
+                  `flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium ${isActive ? 'text-brand' : 'text-slate-500'}`
                 }
               >
-                <Icon>{n.icon}</Icon>
+                <n.icon className="h-6 w-6" aria-hidden />
                 <span className="text-center leading-tight">{t.nav[n.key]}</span>
               </NavLink>
             </li>
