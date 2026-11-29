@@ -14,6 +14,10 @@ import {
 } from './mock/data'
 import type {
   BatchResult,
+  ChatMessage,
+  Claim,
+  DocumentCheck,
+  MediaMention,
   CheckInput,
   CheckResult,
   DataSource,
@@ -79,6 +83,9 @@ interface ApiCheckResponse {
   price: MarketPrice | null
   llm_flags?: Flag[]
   llm_called?: boolean
+  registry_date?: string | null
+  checked_at?: string | null
+  media?: MediaMention[]
 }
 
 export async function checkListing(input: CheckInput): Promise<CheckResult | null> {
@@ -124,6 +131,9 @@ export async function checkListing(input: CheckInput): Promise<CheckResult | nul
       source: 'api',
       llmFlags: b.llm_flags ?? [],
       llmCalled: Boolean(b.llm_called),
+      registryDate: b.registry_date ?? null,
+      checkedAt: b.checked_at ?? null,
+      media: b.media ?? [],
     }
   } catch (e) {
     if (e instanceof NetworkError) return mockCheck(input.text)
@@ -140,7 +150,7 @@ function mockCheck(text: string): CheckResult | null {
   const price = listing.district_id
     ? (marketPrices.find((p) => p.district_id === listing.district_id && p.month === month) ?? null)
     : null
-  return { listing, prediction, registry: reg, price, missing: missingInfo[listing.listing_id] ?? [], source: 'mock', llmFlags: [], llmCalled: false }
+  return { listing, prediction, registry: reg, price, missing: missingInfo[listing.listing_id] ?? [], source: 'mock', llmFlags: [], llmCalled: false, registryDate: null, checkedAt: null, media: [] }
 }
 
 // ------------------------------------------------------------------ примеры
@@ -296,5 +306,80 @@ export function splitAdvice(advice: string): { summary: string; questions: strin
   return {
     summary: sentences.filter((s) => !s.endsWith('?')).join(' '),
     questions: sentences.filter((s) => s.endsWith('?')),
+  }
+}
+
+// ------------------------------------------------------------------ заявления продавца, чат, документ
+
+/** Ошибка API с понятным текстом из detail.message. */
+export class ApiError extends Error {
+  offline: boolean
+  constructor(message: string, offline = false) {
+    super(message)
+    this.offline = offline
+  }
+}
+
+async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
+  let r: Response
+  try {
+    r = await fetch(`${API_URL}${path}`, init)
+  } catch (e) {
+    throw new ApiError(String(e), true)
+  }
+  const body = await r.json().catch(() => null)
+  if (!r.ok) {
+    const d = body?.detail
+    throw new ApiError(typeof d === 'string' ? d : (d?.message ?? `API ${r.status}`))
+  }
+  return body as T
+}
+
+/** Заявления продавца с точной цитатой. Никогда не меняют статусы Кодекса. */
+export async function extractClaims(text: string): Promise<Claim[]> {
+  const b = await requestJson<{ claims: Claim[] }>('/claims', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  })
+  return b.claims
+}
+
+/** Чат Adal AI: история + результат проверки как контекст. */
+export async function sendChat(
+  messages: ChatMessage[],
+  result: CheckResult,
+  claims: Claim[],
+): Promise<{ reply: string; lang: string; claims: Claim[]; disclaimer: string }> {
+  const context = {
+    listing_text: result.listing.text,
+    listing_date: result.listing.date,
+    prediction: result.prediction,
+    registry: result.registry,
+    seller_claims: claims,
+    media: result.media,
+  }
+  return requestJson('/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages, context }),
+  })
+}
+
+/** ДЕМО-проверка документа: текст читается в памяти сервера, файл не сохраняется. */
+export async function checkDocument(file: File, allowLlm: boolean): Promise<DocumentCheck> {
+  const fd = new FormData()
+  fd.append('file', file)
+  fd.append('allow_llm', allowLlm ? 'true' : 'false')
+  return requestJson<DocumentCheck>('/document', { method: 'POST', body: fd })
+}
+
+/** Ссылки на карту: поиск по названию ЖК и адресу. */
+export function mapLinks(name: string | null, address: string | null): { gis: string; google: string } | null {
+  const q = [name ? `ЖК ${name}` : null, address, 'Актау'].filter(Boolean).join(', ')
+  if (!name && !address) return null
+  return {
+    gis: `https://2gis.kz/aktau/search/${encodeURIComponent(q)}`,
+    google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`,
   }
 }

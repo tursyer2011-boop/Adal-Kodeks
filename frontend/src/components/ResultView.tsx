@@ -1,69 +1,30 @@
 import { useMemo, useState } from 'react'
 import { invalidQuotes, splitAdvice } from '../api'
-import { buildCodex, type CodexItem, type CodexStatus } from '../codex'
+import { buildCodex, riskReason, type CodexItem } from '../codex'
 import { useLang } from '../lang'
-import type { CheckResult, Flag, RegistryRecord } from '../types'
-import { EvidenceDetail, HighlightedText, SourceRef } from './Evidence'
-
-const LAW_URL = 'https://adilet.zan.kz/rus/docs/Z1600000486'
+import type { CheckResult, Claim } from '../types'
+import { AdalChat, SellerReply } from './AdalChat'
+import { ClaimList, CodexItemBody, fmtDate, Legend, MapButton, MediaBlock, StatusIcon } from './CodexParts'
+import { EvidenceDetail, HighlightedText } from './Evidence'
 import { RiskCard } from './risk'
 
-const STATUS_ICON: Record<CodexStatus, { sym: string; cls: string }> = {
-  ok: { sym: '✓', cls: 'bg-risk-green-bg text-risk-green border-risk-green' },
-  fail: { sym: '✗', cls: 'bg-risk-red-bg text-risk-red border-risk-red' },
-  unknown: { sym: '?', cls: 'bg-risk-gray-bg text-risk-gray border-risk-gray' },
-  na: { sym: '—', cls: 'bg-risk-na-bg text-risk-na border-risk-na' },
-}
-
-function CodexRow({ item, open, onToggle, llmFlags, registry }: { item: CodexItem; open: boolean; onToggle: () => void; llmFlags: Flag[]; registry: RegistryRecord | null }) {
+function CodexRow({ item, open, onToggle, result }: { item: CodexItem; open: boolean; onToggle: () => void; result: CheckResult }) {
   const { t } = useLang()
-  const law = t.codexLaw[item.key]
-  const s = STATUS_ICON[item.status]
   return (
     <li className="rounded-2xl border border-slate-200 bg-white">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left"
-      >
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-lg font-bold ${s.cls}`} aria-hidden>
-          {s.sym}
-        </span>
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
+        <StatusIcon status={item.status} />
         <span className="flex-1">
           <span className="block font-medium text-slate-900">{t.codex[item.key]}</span>
-          <span className="block text-sm text-slate-600">{t.result.status[item.status]}</span>
+          <span className="block text-sm text-slate-600">{t.cx.status[item.status]}</span>
         </span>
         <svg viewBox="0 0 24 24" className={`h-5 w-5 shrink-0 text-slate-500 transition ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
       {open && (
-        <div className="space-y-3 border-t border-slate-100 px-4 py-4">
-          {item.note && <p className="text-sm text-slate-700">{t.codexNotes[item.note]}</p>}
-          {item.evidence.length > 0
-            ? item.evidence.map((ev, i) => (
-                <EvidenceDetail key={i} ev={ev} showFlag={!item.derived} aiFound={ev.type === 'text' && llmFlags.includes(ev.flag)} />
-              ))
-            : !item.note && <p className="text-sm text-slate-600">{t.result.noEvidence}</p>}
-          <div className="space-y-1 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            <p>
-              ⚖{' '}
-              {law ? (
-                <a href={LAW_URL} target="_blank" rel="noreferrer" className="text-brand underline underline-offset-2">
-                  {t.result.law}, {law}
-                </a>
-              ) : (
-                t.result.lawNone
-              )}
-            </p>
-            {registry?.source_ref && (
-              <p>
-                🗂 {t.result.registrySource}: <SourceRef value={registry.source_ref} />
-                {registry.valid_from ? ` · ${registry.valid_from}` : ''}
-              </p>
-            )}
-          </div>
+        <div className="border-t border-slate-100 px-4 py-4">
+          <CodexItemBody item={item} result={result} />
         </div>
       )}
     </li>
@@ -74,9 +35,8 @@ function Questions({ questions }: { questions: string[] }) {
   const { t } = useLang()
   const [copied, setCopied] = useState(false)
   const copy = async () => {
-    const text = questions.map((q, i) => `${i + 1}. ${q}`).join('\n')
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(questions.map((q, i) => `${i + 1}. ${q}`).join('\n'))
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
@@ -84,14 +44,10 @@ function Questions({ questions }: { questions: string[] }) {
     }
   }
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6">
+    <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xl font-semibold">{t.result.questionsTitle}</h3>
-        <button
-          type="button"
-          onClick={copy}
-          className="min-h-11 rounded-xl border border-brand px-4 font-semibold text-brand hover:bg-brand-soft"
-        >
+        <button type="button" onClick={copy} className="min-h-11 rounded-xl border border-brand px-4 font-semibold text-brand hover:bg-brand-soft">
           {copied ? `✓ ${t.result.copied}` : t.result.copy}
         </button>
       </div>
@@ -104,12 +60,20 @@ function Questions({ questions }: { questions: string[] }) {
   )
 }
 
+/** Добавляет новые заявления без повторов (по виду и цитате). */
+export function mergeClaims(prev: Claim[], add: Claim[]): Claim[] {
+  const seen = new Set(prev.map((c) => `${c.kind}|${c.quote}`))
+  return [...prev, ...add.filter((c) => !seen.has(`${c.kind}|${c.quote}`))]
+}
+
 export function ResultView({ result }: { result: CheckResult }) {
   const { t, lang } = useLang()
   const { listing, prediction, registry } = result
   const codex = useMemo(() => buildCodex(result), [result])
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [evidenceMode, setEvidenceMode] = useState(false)
+  const [claims, setClaims] = useState<Claim[]>([])
+  const addClaims = (c: Claim[]) => setClaims((prev) => mergeClaims(prev, c))
 
   const quotes = prediction.evidence.flatMap((e) => (e.type === 'text' ? [e.quote] : []))
   const openItem = codex.find((c) => c.key === openKey)
@@ -123,35 +87,28 @@ export function ResultView({ result }: { result: CheckResult }) {
 
   return (
     <div className="space-y-6">
-      <RiskCard risk={prediction.risk} />
+      <RiskCard risk={prediction.risk} reason={riskReason(result, t)} />
 
       {result.llmCalled && (
         <p className="flex flex-wrap items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50 px-5 py-3 text-violet-900">
           <span className="rounded-full bg-violet-600 px-3 py-0.5 text-sm font-semibold text-white">✦ {t.result.aiUsed}</span>
-          <span>
-            {result.llmFlags.length
-              ? `${t.result.aiAdded}: ${result.llmFlags.map((f) => t.flags[f]).join(', ')}`
-              : t.result.aiNone}
-          </span>
+          <span>{result.llmFlags.length ? `${t.result.aiAdded}: ${result.llmFlags.map((f) => t.flags[f]).join(', ')}` : t.result.aiNone}</span>
         </p>
       )}
 
-      <section className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6 sm:grid-cols-3">
+      <section className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:grid-cols-3">
         <div className="sm:col-span-2">
           <p className="text-sm text-slate-600">{t.result.object}</p>
           <p className="text-lg font-semibold">{registry?.name ?? t.result.objectUnknown}</p>
-          {registry && (
-            <p className="text-sm text-slate-600">{[registry.developer, prediction.complex_id].filter(Boolean).join(' · ')}</p>
-          )}
-          {registry?.synthetic && (
-            <span className="mt-1 inline-block rounded-full border border-dashed border-slate-400 px-2 py-0.5 text-xs text-slate-600">
-              {t.result.syntheticRecord}
-            </span>
-          )}
+          {registry && <p className="text-sm text-slate-600">{[registry.developer, prediction.complex_id].filter(Boolean).join(' · ')}</p>}
+          <div className="mt-3">
+            <MapButton result={result} />
+          </div>
         </div>
         <div>
           <p className="text-sm text-slate-600">{t.result.date}</p>
-          <p className="text-lg font-semibold">{listing.date}</p>
+          <p className="text-lg font-semibold">{fmtDate(listing.date)}</p>
+          {result.registryDate && <p className="mt-1 text-sm font-medium text-slate-700">{t.cx.registryDate.replace('{date}', fmtDate(result.registryDate))}</p>}
           <p className="mt-1 text-xs text-slate-500">
             {t.result.confidence}: {Math.round(prediction.match_confidence * 100)}%
           </p>
@@ -191,36 +148,27 @@ export function ResultView({ result }: { result: CheckResult }) {
 
         <div className={evidenceMode ? 'grid gap-6 lg:grid-cols-2' : ''}>
           <div className="space-y-3">
-          <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-4 text-sm">
-            <p className="mb-2 font-semibold text-slate-800">{t.result.legendTitle}</p>
-            <ul className="grid gap-1.5 sm:grid-cols-2">
-              {(['ok', 'fail', 'unknown', 'na'] as CodexStatus[]).map((st) => (
-                <li key={st} className="flex items-start gap-2 text-slate-700">
-                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${STATUS_ICON[st].cls}`} aria-hidden>
-                    {STATUS_ICON[st].sym}
-                  </span>
-                  {t.result.legend[st]}
-                </li>
+            <Legend />
+            <ul className="space-y-2">
+              {codex.map((item) => (
+                <CodexRow key={item.key} item={item} result={result} open={openKey === item.key} onToggle={() => setOpenKey(openKey === item.key ? null : item.key)} />
               ))}
+              {claims.length > 0 && (
+                <li className="rounded-2xl border border-amber-200 bg-white px-4 py-3">
+                  <p className="mb-2 flex items-center gap-3 font-medium">
+                    <StatusIcon status="unknown" />
+                    {t.cx.claimsRow}
+                  </p>
+                  <ClaimList claims={claims} />
+                </li>
+              )}
             </ul>
-          </div>
-          <ul className="space-y-2">
-            {codex.map((item) => (
-              <CodexRow
-                key={item.key}
-                item={item}
-                open={openKey === item.key}
-                onToggle={() => setOpenKey(openKey === item.key ? null : item.key)}
-                llmFlags={result.llmFlags}
-                registry={registry}
-              />
-            ))}
-          </ul>
+            <p className="text-xs text-slate-500">⚖ {t.cx.lawRef}</p>
           </div>
 
           {evidenceMode && (
             <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-              <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
                 <h4 className="font-semibold">{t.result.evidenceTitle}</h4>
                 <p className="mb-3 text-sm text-slate-600">{t.result.evidenceHint}</p>
                 <HighlightedText text={listing.text} quotes={quotes} active={activeQuote?.type === 'text' ? activeQuote.quote : null} />
@@ -234,11 +182,11 @@ export function ResultView({ result }: { result: CheckResult }) {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm p-6">
+      <MediaBlock media={result.media} />
+
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
         <h3 className="text-xl font-semibold">{t.result.adviceTitle}</h3>
-        {lang === 'en' && (
-          <p className="mt-2 inline-block rounded-lg bg-amber-100 px-2 py-1 text-sm font-medium text-amber-900">{t.result.enAdviceNote}</p>
-        )}
+        {lang === 'en' && <p className="mt-2 inline-block rounded-lg bg-amber-100 px-2 py-1 text-sm font-medium text-amber-900">{t.result.enAdviceNote}</p>}
         <p className="mt-3 text-lg text-slate-800" lang={lang === 'kk' ? 'kk' : 'ru'}>
           {summary}
         </p>
@@ -249,6 +197,9 @@ export function ResultView({ result }: { result: CheckResult }) {
           <Questions questions={questions} />
         </div>
       )}
+
+      <SellerReply claims={claims} onClaims={addClaims} />
+      <AdalChat result={result} claims={claims} onClaims={addClaims} />
     </div>
   )
 }

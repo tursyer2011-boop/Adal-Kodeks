@@ -88,6 +88,10 @@ class Settings:
                    price_out=num("LLM_PRICE_OUTPUT_PER_1M"), currency=get("LLM_PRICE_CURRENCY"))
 
 
+class LLMError(RuntimeError):
+    """Понятная ошибка ИИ-слоя (без значений ключа)."""
+
+
 @dataclass
 class Stats:
     calls: int = 0
@@ -226,6 +230,32 @@ class LLMClient:
         self.stats.accepted += len(flags)
         self._cache[text] = flags
         return flags
+
+    def chat(self, system: str, messages: list[dict], max_tokens: int = 600, model: str | None = None) -> str:
+        """Свободный ответ (чат Adal AI). Ошибки не глотает: LLMError с понятным текстом."""
+        if not self.enabled:
+            raise LLMError("ИИ-слой не настроен: нет ключа в backend/.env")
+        s = self.settings
+        body = json.dumps({
+            "model": model or s.model, "temperature": 0.2, "max_tokens": max_tokens,
+            "messages": [{"role": "system", "content": system}] + messages,
+        }).encode("utf-8")
+        req = urllib.request.Request(s.base_url.rstrip("/") + "/chat/completions", data=body,
+                                     headers={"Content-Type": "application/json",
+                                              "Authorization": f"Bearer {s.api_key}"})
+        self.stats.calls += 1
+        try:
+            data = self._post(req)
+            return str(data["choices"][0]["message"]["content"]).strip()
+        except urllib.error.HTTPError as e:
+            self.stats.errors += 1
+            raise LLMError(f"сервис ИИ ответил ошибкой {e.code}") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            self.stats.errors += 1
+            raise LLMError("сервис ИИ недоступен или не ответил вовремя") from e
+        except (KeyError, IndexError, ValueError, TypeError) as e:
+            self.stats.errors += 1
+            raise LLMError("сервис ИИ вернул ответ в неожиданном формате") from e
 
     def cost_report(self, n_listings: int) -> dict:
         st, s = self.stats, self.settings

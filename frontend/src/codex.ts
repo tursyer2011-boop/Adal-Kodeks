@@ -1,12 +1,14 @@
 // Отображение результата проверки в 9 пунктов Кодекса.
 // Это только представление: решение (flags, risk) приходит от бэкенда.
-// Правило: ✗ ставится только если есть доказательство (запись реестра или цитата продавца).
+// Правило: ✗ — только нарушение, подтверждённое компетентным источником (no_permit = confirmed_absent).
+// Схема, которую продавец сам предлагает, — «найдено в тексте» (!), с цитатой.
+// Схема не найдена — «не обнаружено в тексте» (○): отсутствие фразы не доказывает отсутствие схемы.
 
-import type { CodexKey } from './i18n'
+import type { CodexKey, Dict } from './i18n'
 import type { CalculationEvidence, CheckResult, Evidence, Flag, RegistryEvidence } from './types'
 
-export type CodexStatus = 'ok' | 'fail' | 'unknown' | 'na'
-export type CodexNote = 'completedNa' | 'priceNotFull' | 'priceNoMedian' | 'noRegistry' | 'basisUnknown' | 'textClean'
+export type CodexStatus = 'ok' | 'fail' | 'found' | 'absent' | 'unknown' | 'na'
+export type CodexNote = 'completedNa' | 'priceNotFull' | 'priceNoMedian' | 'noRegistry' | 'basisUnknown' | 'textClean' | 'textAbsent'
 
 export interface CodexItem {
   key: CodexKey
@@ -62,20 +64,20 @@ export function buildCodex(r: CheckResult): CodexItem[] {
   else basis = { key: 'basis', status: 'unknown', evidence: [], note: 'noRegistry' }
 
   const scheme = (key: CodexKey, flag: Flag): CodexItem => {
-    if (has(flag)) return { key, status: 'fail', evidence: byFlag(r, flag) }
+    if (has(flag)) return { key, status: 'found', evidence: byFlag(r, flag) }
     if (completed) return { key, status: 'na', evidence: [], note: 'completedNa' }
-    return { key, status: 'ok', evidence: [], note: 'textClean' }
+    return { key, status: 'absent', evidence: [], note: 'textAbsent' }
   }
 
   const developer: CodexItem = has('developer_mismatch')
-    ? { key: 'developer_match', status: 'fail', evidence: byFlag(r, 'developer_mismatch') }
+    ? { key: 'developer_match', status: 'found', evidence: byFlag(r, 'developer_mismatch') }
     : matched
-      ? { key: 'developer_match', status: 'ok', evidence: [] }
+      ? { key: 'developer_match', status: 'ok', evidence: registryEv(r, 'complex_id'), derived: true }
       : { key: 'developer_match', status: 'unknown', evidence: [], note: 'noRegistry' }
 
   let price: CodexItem
   if (has('price_anomaly')) {
-    price = { key: 'price_ok', status: 'fail', evidence: byFlag(r, 'price_anomaly') }
+    price = { key: 'price_ok', status: 'found', evidence: byFlag(r, 'price_anomaly') }
   } else if (p.price_kind !== 'full') {
     price = { key: 'price_ok', status: 'unknown', evidence: [], note: 'priceNotFull' }
   } else if (r.price && r.listing.price_kzt && r.listing.area_m2 && r.listing.area_m2 > 0) {
@@ -104,4 +106,31 @@ export function buildCodex(r: CheckResult): CodexItem[] {
     developer,
     price,
   ]
+}
+
+const SCHEME_FLAGS: Flag[] = ['preliminary_contract', 'early_booking', 'direct_installment', 'share_scheme']
+
+/** Одна строка причины под цветом — из флагов и статуса сопоставления (только представление). */
+export function riskReason(r: CheckResult, t: Dict): string {
+  const p = r.prediction
+  const names = (fs: Flag[]) => fs.map((f) => t.flags[f]).join(', ')
+  const yellowFlags = p.flags.filter((f) => f !== 'completed' && f !== 'unknown_object')
+  switch (p.risk) {
+    case 'red':
+      return t.reason.red.replace('{flags}', names(p.flags.filter((f) => SCHEME_FLAGS.includes(f))))
+    case 'yellow':
+      if (p.construction_scope === 'completed') return t.reason.naYellow.replace('{flags}', names(yellowFlags))
+      if (yellowFlags.length) return t.reason.yellowFlags.replace('{flags}', names(yellowFlags))
+      return t.reason.yellowProblem
+    case 'green':
+      return t.reason.green
+    case 'not_applicable':
+      return t.reason.na
+    default:
+      if (p.match_status === 'not_found') return t.reason.notFound
+      if (p.match_status === 'insufficient_data')
+        return t.reason.insufficientMatch.replace('{missing}', r.missing.filter((m) => m !== 'basis_document').map((m) => t.missing[m].toLowerCase()).join(', ') || t.missing.complex_name.toLowerCase())
+      if (p.construction_scope === 'unknown') return t.reason.insufficientStage
+      return t.reason.insufficientBasis
+  }
 }

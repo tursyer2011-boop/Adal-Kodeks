@@ -130,6 +130,46 @@ export interface CheckResult {
   llmFlags: Flag[]
   /** вызывался ли ИИ-слой для этого объявления */
   llmCalled: boolean
+  /** дата самого свежего обращения к источникам реестра (YYYY-MM-DD) */
+  registryDate: string | null
+  /** дата обращения к источнику записи этого объекта */
+  checkedAt: string | null
+  /** упоминания в СМИ (data/media_mentions.csv) — не доказательство */
+  media: MediaMention[]
+}
+
+/** Заявление продавца или сведения из документа: всегда «не подтверждено». */
+export interface Claim {
+  kind: 'permit' | 'guarantee' | 'ddu_only' | 'escrow' | 'developer'
+  quote: string
+  number: string | null
+  date: string | null
+  value: string | null
+  status: 'claimed'
+}
+
+export interface MediaMention {
+  complex_id: string
+  outlet: string
+  title: string
+  url: string
+  date: string
+  quote: string
+  comment: string
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface DocumentCheck {
+  schemes: { flag: Flag; quote: string; ai?: boolean }[]
+  claims: Claim[]
+  llm_used: boolean
+  chars: number
+  text: string
+  note: string
 }
 
 export interface SpecialistRow {

@@ -43,10 +43,10 @@ def test_check_demo_01_with_codex(client):
     codex = {c["key"]: c for c in body["codex"]}
     assert len(codex) == 9
     assert codex["basis"]["status"] == "violated" and codex["basis"]["evidence"]
-    assert codex["no_booking"]["status"] == "violated"
+    assert codex["no_booking"]["status"] == "found_in_text"
     assert codex["identified"]["status"] == "ok"
     assert codex["price_ok"]["status"] == "unconfirmed"
-    assert {c["status"] for c in body["codex"]} <= {"ok", "violated", "unconfirmed", "not_applicable"}
+    assert {c["status"] for c in body["codex"]} <= {"ok", "violated", "found_in_text", "not_found_in_text", "unconfirmed", "not_applicable"}
     assert body["object"]["complex_id"] == "DEMO-C1"
 
 

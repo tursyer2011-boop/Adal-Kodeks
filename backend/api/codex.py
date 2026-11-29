@@ -1,7 +1,9 @@
 """9 пунктов «Кодекса» для покупателя. Только представление результата проверки.
 
-Статусы: ok — в порядке; violated — нарушен (есть доказательство: запись реестра или предложение продавца);
-unconfirmed — не удалось подтвердить; not_applicable — дом введён, пункт о долевом строительстве неприменим.
+Статусы: ok — подтверждено; violated — нарушение подтверждено источником (только no_permit = confirmed_absent);
+found_in_text — продавец сам предлагает схему (цитата) или расчёт/запись показывают расхождение;
+not_found_in_text — схема в тексте не найдена (отсутствие фразы не доказывает отсутствие схемы);
+unconfirmed — не удалось подтвердить; not_applicable — дом введён.
 """
 
 from __future__ import annotations
@@ -69,21 +71,21 @@ def build_codex(pred: dict, ctx: CheckContext, listing: dict) -> list[dict]:
     for key, flag in (("no_preliminary", "preliminary_contract"), ("no_booking", "early_booking"),
                       ("no_direct", "direct_installment"), ("no_share", "share_scheme")):
         if flag in flags:
-            items.append(_item(key, "violated", by(flag)))
+            items.append(_item(key, "found_in_text", by(flag)))
         elif completed:
             items.append(_item(key, "not_applicable", [], na_note))
         else:
-            items.append(_item(key, "ok", [], "В тексте объявления такая схема не предлагается."))
+            items.append(_item(key, "not_found_in_text", [], "Не обнаружено в тексте. Отсутствие фразы не доказывает отсутствие схемы."))
 
     if "developer_mismatch" in flags:
-        items.append(_item("developer_match", "violated", by("developer_mismatch")))
+        items.append(_item("developer_match", "found_in_text", by("developer_mismatch")))
     elif matched:
         items.append(_item("developer_match", "ok", [], "Другой застройщик в тексте не назван."))
     else:
         items.append(_item("developer_match", "unconfirmed", [], "Объект не сопоставлен с реестром."))
 
     if "price_anomaly" in flags:
-        items.append(_item("price_ok", "violated", by("price_anomaly")))
+        items.append(_item("price_ok", "found_in_text", by("price_anomaly")))
     elif pred["price_kind"] == "full" and ctx.median and listing.get("area_m2"):
         calc = {"type": "calculation", "price_kzt": listing["price_kzt"], "area_m2": listing["area_m2"],
                 "median_kzt_m2": ctx.median, "district_id": ctx.district_id, "month": ctx.month}

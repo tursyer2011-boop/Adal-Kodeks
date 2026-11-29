@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { checkListing, getExamples } from '../api'
 import { ResultView } from '../components/ResultView'
+import { DocumentCheck } from '../components/DocumentCheck'
 import { DemoBadge } from '../components/Layout'
 import { useLang } from '../lang'
 import type { CheckResult, Listing } from '../types'
@@ -23,6 +24,7 @@ export function Home() {
   const [area, setArea] = useState('')
   const [address, setAddress] = useState('')
   const [showDetails, setShowDetails] = useState(false)
+  const [showDoc, setShowDoc] = useState(false)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<CheckResult | null>(null)
   const [notice, setNotice] = useState<'empty' | 'notInDemo' | 'error' | null>(null)
@@ -119,9 +121,24 @@ export function Home() {
           void run(text)
         }}
       >
-        <label htmlFor="listing" className="block text-lg font-semibold">
-          {t.home.inputLabel}
-        </label>
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="listing" className="block text-lg font-semibold">
+            {t.home.inputLabel}
+          </label>
+          <button
+            type="button"
+            onClick={() => setShowDoc((v) => !v)}
+            aria-expanded={showDoc}
+            title={t.doc.button}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-300 px-3 font-semibold text-violet-700 hover:bg-violet-50"
+          >
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-violet-600 text-lg leading-none text-white" aria-hidden>
+              +
+            </span>
+            <span className="hidden sm:inline">{t.doc.button}</span>
+          </button>
+        </div>
+        {showDoc && <DocumentCheck onClose={() => setShowDoc(false)} />}
         <textarea
           id="listing"
           value={text}

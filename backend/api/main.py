@@ -17,11 +17,15 @@ import uuid
 from datetime import date, datetime
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from adal.llm import LLMClient
+from adal import media as media_mod
+from adal.chat import DISCLAIMER, build_system, clean_history, detect_lang
+from adal.claims import extract_claims, read_document
+from adal.documents import DocumentError, extract_text
+from adal.llm import LLMClient, LLMError
 from adal.pipeline import check
 from adal.registry import Prices, Registry
 from adal.risk import COMPLETED_MESSAGE_RU
@@ -43,6 +47,7 @@ REGISTRY = Registry.load(_files("ADAL_REGISTRY", "registry*.csv"))
 # LLM-слой: включён, если в backend/.env есть ключ; ADAL_USE_LLM=0 выключает (тесты, офлайн)
 LLM = LLMClient() if os.environ.get("ADAL_USE_LLM", "1") != "0" else None
 PRICES = Prices.load(_files("ADAL_PRICES", "market_prices*.csv"))
+MEDIA = media_mod.load(DATA / "media_mentions.csv")
 
 # строки таблицы специалиста: {"listing":…, "prediction":…, "complex_name":…, "developer":…}
 STORE: dict[str, dict] = {}
@@ -150,6 +155,9 @@ def check_listing(req: CheckRequest) -> dict:
                                               "median_kzt_m2": ctx.median},
         "message": COMPLETED_MESSAGE_RU if pred["construction_scope"] == "completed" else None,
         "listing": listing,
+        "registry_date": registry_date(),
+        "checked_at": _checked_at(ctx.record.source_ref) if ctx.record else None,
+        "media": media_mod.for_complex(MEDIA, pred["complex_id"]),
     }
 
 
@@ -329,3 +337,94 @@ def metrics() -> dict:
     if not p.exists():
         raise HTTPException(404, "metrics.json ещё не посчитан: py -3.12 -m adal.eval")
     return json.loads(p.read_text(encoding="utf-8"))
+
+
+# ------------------------------------------------------------------ дата реестра, заявления, документ, чат
+
+_ACCESS_ANY = re.compile(r"(?:обращени\w*|поиск)\s*(\d{4}-\d{2}-\d{2})")
+
+
+def _checked_at(source_ref: str | None) -> str | None:
+    m = _ACCESS_ANY.search(source_ref or "")
+    return m.group(1) if m else None
+
+
+def registry_date() -> str | None:
+    """Самая поздняя дата обращения к источникам реальных (не синтетических) записей реестра."""
+    dates = [d for c in REGISTRY if not c.synthetic for r in c.records if (d := _checked_at(r.source_ref))]
+    return max(dates) if dates else None
+
+
+class ClaimsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=20000, description="Ответ продавца")
+
+
+@app.post("/claims")
+def claims(req: ClaimsRequest) -> dict:
+    """Заявления продавца с точной цитатой. Всегда status = claimed: basis_status и Кодекс не меняются."""
+    return {"claims": [c.as_dict() for c in extract_claims(req.text)],
+            "note": "Заявлено продавцом, не подтверждено. Чем подтверждено?"}
+
+
+@app.post("/document")
+async def document(file: UploadFile = File(...), allow_llm: bool = Form(False)) -> dict:
+    """ДЕМО-проверка документа: текст извлекается в памяти, файл на диск не сохраняется."""
+    data = await file.read()
+    await file.close()
+    try:
+        text = extract_text(file.filename or "", data)
+    except DocumentError as e:
+        raise HTTPException(400, {"message": str(e)}) from None
+    del data
+    out = read_document(text)
+    out["llm_used"] = False
+    if allow_llm and LLM and LLM.enabled:
+        known = {s["flag"] for s in out["schemes"]}
+        for f in LLM.extract_schemes(text[:6000]):
+            if f.flag not in known:
+                out["schemes"].append({"flag": f.flag, "quote": f.quote, "ai": True})
+        out["llm_used"] = True
+    out["chars"] = len(text)
+    out["text"] = text[:20000]
+    out["note"] = "Подлинность документа система проверить не может, только прочитать текст."
+    return out
+
+
+@app.get("/media")
+def media(complex_id: str | None = None) -> dict:
+    items = media_mod.for_complex(MEDIA, complex_id) if complex_id else MEDIA
+    return {"count": len(items), "items": items}
+
+
+class ChatRequest(BaseModel):
+    messages: list[dict] = Field(min_length=1)
+    context: dict = Field(default_factory=dict)
+
+
+@app.post("/chat")
+def chat(req: ChatRequest) -> dict:
+    history = clean_history(req.messages)
+    if not history or history[-1]["role"] != "user":
+        raise HTTPException(400, {"message": "последнее сообщение должно быть от пользователя"})
+    last = history[-1]["content"]
+    lang = detect_lang(last)
+    new_claims = [c.as_dict() for c in extract_claims(last)]
+    ctx = dict(req.context)
+    cid = (ctx.get("prediction") or {}).get("complex_id")
+    if cid:  # запись реестра и СМИ берём с сервера, а не со слов клиента
+        cx = REGISTRY.get(cid)
+        if cx:
+            rec = cx.records[-1] if cx.records else None
+            ctx["registry"] = {"complex_id": cid, "name": cx.display_name, "developer": cx.developer or None,
+                               "construction_status": rec.construction_status if rec else "unknown",
+                               "basis_status": rec.basis_status if rec else "unknown",
+                               "source_ref": rec.source_ref if rec else None}
+        ctx["media"] = media_mod.for_complex(MEDIA, cid)
+    ctx["claims_last_message"] = new_claims
+    if not (LLM and LLM.enabled):
+        raise HTTPException(503, {"message": "Чат Adal AI недоступен: ИИ-слой не настроен на сервере.", "lang": lang})
+    try:
+        reply = LLM.chat(build_system(ctx, lang), history)
+    except LLMError as e:
+        raise HTTPException(503, {"message": f"Чат Adal AI временно недоступен: {e}. Попробуйте позже.", "lang": lang}) from None
+    return {"reply": reply, "lang": lang, "claims": new_claims, "disclaimer": DISCLAIMER[lang]}

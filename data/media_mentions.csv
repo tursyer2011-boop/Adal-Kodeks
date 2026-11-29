@@ -1,0 +1,2 @@
+complex_id,outlet,title,url,date,quote,comment
+ПРИМЕР-AKT-XXX,Название издания,Заголовок статьи,https://example.org/news/123,2026-01-31,"Точная цитата из статьи","образец заполнения: строки с complex_id на «ПРИМЕР» не загружаются"

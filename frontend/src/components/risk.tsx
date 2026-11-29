@@ -61,7 +61,7 @@ export function RiskIcon({ risk, className = 'h-8 w-8' }: { risk: Risk; classNam
   )
 }
 
-export function RiskCard({ risk }: { risk: Risk }) {
+export function RiskCard({ risk, reason }: { risk: Risk; reason?: string }) {
   const { t } = useLang()
   const s = RISK_STYLE[risk]
   return (
@@ -73,7 +73,7 @@ export function RiskCard({ risk }: { risk: Risk }) {
         </span>
         <h2 className={`text-3xl font-bold sm:text-4xl ${s.text}`}>{t.risk.labels[risk]}</h2>
       </div>
-      <p className="mt-3 text-lg text-slate-800">{t.risk.hints[risk]}</p>
+      <p className="mt-3 text-lg text-slate-800">{reason ?? t.risk.hints[risk]}</p>
       <p className="mt-4 text-sm text-slate-600">{t.risk.disclaimer}</p>
     </section>
   )
