@@ -55,6 +55,17 @@
         "string",
         "null"
       ]
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "date_is_collection_date": {
+      "type": "boolean",
+      "description": "true: date — дата сбора, а не публикации"
+    },
+    "note": {
+      "type": "string",
+      "description": "комментарий сборщика"
     }
   }
 }

@@ -135,6 +135,32 @@ def run_split(split: str, registry: Registry, prices: Prices, lookup_date: str, 
             "n": len(listings)}
 
 
+def real_section(registry: Registry, prices: Prices, lookup_date: str) -> dict | None:
+    """Реальные объявления: результат правил (сейчас), правил + LLM (из сохранённого прогона) и ручная оценка."""
+    lp = DATA / "listings_real.jsonl"
+    if not lp.exists():
+        return None
+    listings = read_jsonl(lp)
+    llm_path = DATA / "predictions_real_llm.jsonl"
+    llm_preds = {p["listing_id"]: p for p in read_jsonl(llm_path)} if llm_path.exists() else {}
+    review_path = DATA / "real_review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8")) if review_path.exists() else {"items": {}}
+    rows = []
+    for l in listings:
+        p = check(l, registry, prices, lookup_date)[0]
+        lp_ = llm_preds.get(l["listing_id"])
+        diff = None if lp_ is None else [k for k in ("match_status", "complex_id", "flags", "risk", "price_kind") if lp_[k] != p[k]]
+        r = review["items"].get(l["listing_id"], {})
+        rows.append({"listing_id": l["listing_id"], "source": l["source"], "complex_text": r.get("complex_text"),
+                     "match_status": p["match_status"], "complex_id": p["complex_id"], "flags": p["flags"],
+                     "risk": p["risk"], "price_kind": p["price_kind"], "llm_diff": diff,
+                     "verdict": r.get("verdict"), "comment": r.get("comment")})
+    verdicts = [r["verdict"] for r in rows]
+    return {"n": len(rows), "labels": "нет эталонной разметки — ручная оценка", "reviewer": review.get("reviewer"),
+            "ok": verdicts.count("ok"), "errors": verdicts.count("error"), "disputed": verdicts.count("disputed"),
+            "llm_run_available": bool(llm_preds), "rows": rows}
+
+
 def llm_section(registry: Registry, prices: Prices, lookup_date: str) -> dict:
     from .llm import LLMClient
 
@@ -228,6 +254,9 @@ def main(argv: list[str] | None = None) -> int:
         hc = run_split("hard_cases", registry, prices, a.lookup_date) if (DATA / "hard_cases.jsonl").exists() else None
         if hc:
             payload["hard_cases_rules_only"] = hc
+    real = real_section(registry, prices, a.lookup_date)
+    if real:
+        payload["real"] = real
     if a.with_llm:
         payload["llm"] = llm_section(registry, prices, a.lookup_date)
     elif a.out.exists():  # не затирать прошлый замер с LLM при прогоне только правил

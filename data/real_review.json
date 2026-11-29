@@ -1,0 +1,16 @@
+{
+  "reviewer": "предварительная оценка (Claude Code), требует ручной проверки командой",
+  "date": "2026-11-29",
+  "items": {
+    "L-REAL-001": {"complex_text": "Blue Waters", "verdict": "error", "comment": "должно быть not_found + unknown_object: адрес «15-й мкр, 48 участок» не распознан"},
+    "L-REAL-002": {"complex_text": "Noya", "verdict": "ok", "comment": "статусы в реестре unknown; противоречие цены → price_kind unknown"},
+    "L-REAL-003": {"complex_text": "ESG Plaza", "verdict": "ok", "comment": "direct_installment с цитатой; стадия в реестре не подтверждена → insufficient_data"},
+    "L-REAL-004": {"complex_text": "Premier", "verdict": "disputed", "comment": "дом 86 в объявлении, дом 84 в записи прокуратуры 2024 года; честнее insufficient_data"},
+    "L-REAL-005": {"complex_text": "Мансур", "verdict": "error", "comment": "вероятно not_found: адрес «20-й мкр, 19, 22» не распознан"},
+    "L-REAL-006": {"complex_text": "Qazyna House", "verdict": "ok", "comment": "not_found с ключами поиска"},
+    "L-REAL-007": {"complex_text": "Актау Тауэрс", "verdict": "ok", "comment": "адреса нет → insufficient_data"},
+    "L-REAL-008": {"complex_text": "Ряна-2", "verdict": "ok", "comment": "адреса нет; «зафиксируйте стоимость» не бронь"},
+    "L-REAL-009": {"complex_text": "Мамыр", "verdict": "ok", "comment": "адрес неполный"},
+    "L-REAL-010": {"complex_text": "Кереге", "verdict": "error", "comment": "должно быть not_found: адрес «17 мкр, 87/4 д» не распознан"}
+  }
+}

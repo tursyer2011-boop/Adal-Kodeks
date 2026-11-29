@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T19:17:33",
+  "generated_at": "2026-11-29T23:08:46",
   "split": "val",
   "n": 53,
   "n_kk_mixed": 27,
@@ -409,5 +409,150 @@
       }
     },
     "n": 10
+  },
+  "real": {
+    "n": 10,
+    "labels": "нет эталонной разметки — ручная оценка",
+    "reviewer": "предварительная оценка (Claude Code), требует ручной проверки командой",
+    "ok": 6,
+    "errors": 3,
+    "disputed": 1,
+    "llm_run_available": true,
+    "rows": [
+      {
+        "listing_id": "L-REAL-001",
+        "source": "krisha",
+        "complex_text": "Blue Waters",
+        "match_status": "insufficient_data",
+        "complex_id": null,
+        "flags": [],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "error",
+        "comment": "должно быть not_found + unknown_object: адрес «15-й мкр, 48 участок» не распознан"
+      },
+      {
+        "listing_id": "L-REAL-002",
+        "source": "krisha",
+        "complex_text": "Noya",
+        "match_status": "matched",
+        "complex_id": "AKT-NOYA",
+        "flags": [],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "ok",
+        "comment": "статусы в реестре unknown; противоречие цены → price_kind unknown"
+      },
+      {
+        "listing_id": "L-REAL-003",
+        "source": "krisha",
+        "complex_text": "ESG Plaza",
+        "match_status": "matched",
+        "complex_id": "AKT-ESGPLAZA",
+        "flags": [
+          "direct_installment"
+        ],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "ok",
+        "comment": "direct_installment с цитатой; стадия в реестре не подтверждена → insufficient_data"
+      },
+      {
+        "listing_id": "L-REAL-004",
+        "source": "krisha",
+        "complex_text": "Premier",
+        "match_status": "matched",
+        "complex_id": "AKT-PREMIER",
+        "flags": [],
+        "risk": "green",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "disputed",
+        "comment": "дом 86 в объявлении, дом 84 в записи прокуратуры 2024 года; честнее insufficient_data"
+      },
+      {
+        "listing_id": "L-REAL-005",
+        "source": "krisha",
+        "complex_text": "Мансур",
+        "match_status": "insufficient_data",
+        "complex_id": null,
+        "flags": [],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "error",
+        "comment": "вероятно not_found: адрес «20-й мкр, 19, 22» не распознан"
+      },
+      {
+        "listing_id": "L-REAL-006",
+        "source": "olx",
+        "complex_text": "Qazyna House",
+        "match_status": "not_found",
+        "complex_id": null,
+        "flags": [
+          "unknown_object"
+        ],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "ok",
+        "comment": "not_found с ключами поиска"
+      },
+      {
+        "listing_id": "L-REAL-007",
+        "source": "olx",
+        "complex_text": "Актау Тауэрс",
+        "match_status": "insufficient_data",
+        "complex_id": null,
+        "flags": [],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "ok",
+        "comment": "адреса нет → insufficient_data"
+      },
+      {
+        "listing_id": "L-REAL-008",
+        "source": "olx",
+        "complex_text": "Ряна-2",
+        "match_status": "insufficient_data",
+        "complex_id": null,
+        "flags": [],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "ok",
+        "comment": "адреса нет; «зафиксируйте стоимость» не бронь"
+      },
+      {
+        "listing_id": "L-REAL-009",
+        "source": "olx",
+        "complex_text": "Мамыр",
+        "match_status": "insufficient_data",
+        "complex_id": null,
+        "flags": [],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "ok",
+        "comment": "адрес неполный"
+      },
+      {
+        "listing_id": "L-REAL-010",
+        "source": "olx",
+        "complex_text": "Кереге",
+        "match_status": "insufficient_data",
+        "complex_id": null,
+        "flags": [],
+        "risk": "insufficient_data",
+        "price_kind": "unknown",
+        "llm_diff": [],
+        "verdict": "error",
+        "comment": "должно быть not_found: адрес «17 мкр, 87/4 д» не распознан"
+      }
+    ]
   }
 }
