@@ -13,10 +13,10 @@
 | Ядро правил | `backend/adal/` | нормализация RU/KK/латиница, сопоставление с реестром, 9 признаков, уровни риска по ТЗ 4.2, evidence по ТЗ 5.3, советы RU/KK |
 | LLM-слой (необязательный) | `backend/adal/llm.py` | AlemLLM через OpenAI-совместимый API ищет перефразированные схемы оплаты, когда правила ничего не нашли |
 | CLI | `adal check`, `adal validate`, `adal eval` | формат выхода ТЗ 5.2 |
-| API | `backend/api/` (FastAPI) | `/check`, `/batch`, `/specialist`, `/registry`, `/metrics`, `/examples` |
-| Интерфейс | `frontend/` | страница покупателя RU/KK/EN, таблица специалиста с выгрузкой в Excel, метрики; подключён к API |
-| Данные | `data/` | реестр из открытых источников, 156 синтетических объявлений с разметкой, 10 трудных случаев, JSON-схемы |
-| Тесты | `backend/tests/` | 54 теста pytest: правила, API, LLM-слой без сети |
+| API | `backend/api/` (FastAPI) | `/check`, `/batch`, `/specialist`, `/specialist/export.xlsx`, `/registry`, `/metrics`, `/examples` |
+| Интерфейс | `frontend/` | страница покупателя RU/KK/EN: Кодекс из 9 пунктов с легендой ✓/✗/?, ссылками на Закон 486-V и записи реестра, подсветка цитат, пометка «найдено ИИ-слоем»; таблица специалиста с Excel; страница «Где система ошибается» |
+| Данные | `data/` | реестр из открытых источников, 156 синтетических объявлений с разметкой, 10 трудных случаев, 10 реальных объявлений (только оценка), JSON-схемы |
+| Тесты | `backend/tests/` | 55 тестов pytest: правила, API, Excel-выгрузка, LLM-слой без сети |
 
 ## Как запустить
 
@@ -24,7 +24,7 @@
 
 ```bash
 make setup          # backend/.venv (py -3.12) + npm install во frontend/
-make test           # 54 теста
+make test           # 55 тестов
 make predict        # Docker: adal check на data/listings_val.jsonl -> data/predictions_val.jsonl + adal validate
 make predict-local  # то же без Docker
 make dev-backend    # API: http://localhost:8000/docs
@@ -48,8 +48,13 @@ Linux / macOS:
 
 ```bash
 docker build -t adal-kodeks backend
-docker run --rm -v "$PWD/data:/data:ro" -v "$PWD/output:/out" adal-kodeks check   --listings /data/listings_val.jsonl   --registry /data/registry.csv /data/registry_synthetic.csv   --prices /data/market_prices.csv /data/market_prices_synthetic.csv   --out /out/predictions_val.jsonl
-docker run --rm -v "$PWD/data:/data:ro" -v "$PWD/output:/out" adal-kodeks validate   --listings /data/listings_val.jsonl --predictions /out/predictions_val.jsonl
+docker run --rm -v "$PWD/data:/data:ro" -v "$PWD/output:/out" adal-kodeks check \
+  --listings /data/listings_val.jsonl \
+  --registry /data/registry.csv /data/registry_synthetic.csv \
+  --prices /data/market_prices.csv /data/market_prices_synthetic.csv \
+  --out /out/predictions_val.jsonl
+docker run --rm -v "$PWD/data:/data:ro" -v "$PWD/output:/out" adal-kodeks validate \
+  --listings /data/listings_val.jsonl --predictions /out/predictions_val.jsonl
 ```
 
 Проверено 29.11.2026, Docker 29.9.3 (Docker Desktop, Windows): образ собирается, 53 объявления обрабатываются за 0,9 с,
@@ -99,6 +104,7 @@ py -3.12 -m venv .venv
 | `GET /registry` | ЖК со статусами, датой сверки и `source_ref` |
 | `GET /metrics` | `data/metrics.json` |
 | `GET /examples` | примеры объявлений для кнопки «Пример» |
+| `GET /specialist/export.xlsx` | Excel для специалиста: русские заголовки, перенос текста, заморозка заголовка, автофильтр, даты ДД.ММ.ГГГГ, второй лист «Доказательства» |
 
 ## Как это работает
 
@@ -256,10 +262,10 @@ LLM вызывался 9 раз (ошибок 0), новых флагов не �
 | rapidfuzz | нечёткое сопоставление названий | MIT |
 | pydantic | проверка формата выхода | MIT |
 | FastAPI, uvicorn, python-multipart | HTTP API | MIT / BSD-3 / Apache-2.0 |
-| openpyxl | (зарезервирован для выгрузок) | MIT |
+| openpyxl | Excel-выгрузка таблицы специалиста | MIT |
 | pytest, httpx | тесты | MIT / BSD-3 |
 | React, react-router, Vite, TypeScript, Tailwind CSS | интерфейс | MIT / MIT / MIT / Apache-2.0 / MIT |
-| xlsx (SheetJS CE) | выгрузка таблицы специалиста в Excel | Apache-2.0 |
+| xlsx (SheetJS CE) | запасная выгрузка в Excel, если API недоступен | Apache-2.0 |
 | AlemLLM (alem.ai) | необязательный LLM-слой для перефразирований | условия провайдера (см. выше) |
 | Claude Code (Anthropic) | AI-ассистент при разработке: код, генератор синтетических данных, документация | — |
 
