@@ -28,6 +28,7 @@ def env(tmp_path_factory):
     mp = pytest.MonkeyPatch()
     mp.setenv("ADAL_DATA", str(d))
     mp.setenv("ADAL_USE_LLM", "0")
+    mp.setenv("ADAL_REFRESH", "0")
     import api.main as m
     importlib.reload(m)
     yield TestClient(m.app), d, m

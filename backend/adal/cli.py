@@ -4,6 +4,7 @@
                --prices market_prices.csv [...] --out predictions_val.jsonl
     adal validate --listings listings_val.jsonl --predictions predictions_val.jsonl
     adal eval [--with-llm]
+    adal registry-refresh [--every 60] [--data ../data] [--with-llm]   автообновление из data/sources.csv
 
 LLM-слой выключен по умолчанию; --with-llm включает его, если в backend/.env задан LLM_API_KEY.
 """
@@ -104,6 +105,12 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--split", default="val")
     e.add_argument("--with-llm", action="store_true")
     e.set_defaults(func=cmd_eval)
+
+    r = sub.add_parser("registry-refresh", help="Автообновление реестра и СМИ из data/sources.csv")
+    r.add_argument("--data", default=str(Path(__file__).resolve().parents[2] / "data"))
+    r.add_argument("--every", type=float, default=0, help="повторять каждые N минут (0 — один проход)")
+    r.add_argument("--with-llm", action="store_true", help="проверяющая модель для автообновлений (LLM_MODEL_VERIFY)")
+    r.set_defaults(func=cmd_registry_refresh)
     return p
 
 
@@ -111,6 +118,24 @@ def cmd_eval(a: argparse.Namespace) -> int:
     from .eval import main as eval_main
 
     return eval_main(["--split", a.split] + (["--with-llm"] if a.with_llm else []))
+
+
+def cmd_registry_refresh(a: argparse.Namespace) -> int:
+    from .refresh import run_once
+
+    data = Path(a.data)
+    llm = None
+    if a.with_llm:
+        from .llm import LLMClient
+
+        llm = LLMClient()
+    while True:
+        registry = Registry.load(sorted(data.glob("registry*.csv")))
+        summary = run_once(data, registry, llm=llm)
+        print(f"registry-refresh {time.strftime('%Y-%m-%d %H:%M:%S')}: {summary}", flush=True)
+        if not a.every:
+            return 0
+        time.sleep(a.every * 60)
 
 
 def main(argv: list[str] | None = None) -> int:

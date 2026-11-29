@@ -1430,10 +1430,80 @@ const enZ: Extra3 = {
   },
 }
 
-export type Dict = Base & Extra & Extra2 & Extra3
+// ------------------------------------------------------------------ автообновление реестра (специалист)
+
+const ruW = {
+  refresh: {
+    lastRun: 'Последняя сверка с источниками',
+    running: 'идёт сверка…',
+    runNow: 'Сверить сейчас',
+    note: 'Из СМИ записи попадают только в «В СМИ сообщалось (не доказано)». Статус реестра меняется автоматически только по точной цитате официального источника; сомнительное — в «Предложения».',
+    ran: 'Прочитано записей: {items}; СМИ: {media}; автообновлений: {auto}; предложений: {sugg}.',
+    error: 'Ошибка сверки',
+    logTitle: 'Журнал обновлений',
+    suggTitle: 'Предложения',
+    sourcesTitle: 'Источники',
+    auto: 'подтверждено автоматически',
+    rollback: 'Откатить',
+    rolledBack: 'откачено',
+    empty: 'Журнал пуст.',
+    emptySugg: 'Предложений нет.',
+    ok: 'доступен',
+    noAccess: 'нет доступа',
+    types: { auto_update: 'автообновление', rollback: 'откат', media_added: 'СМИ', confirmed: 'подтверждено источником', skip_robots: 'пропущено: robots.txt', error: 'ошибка', drop_quote: 'цитата отброшена' },
+  },
+}
+
+type Extra4 = typeof ruW
+
+const kkW: Extra4 = {
+  refresh: {
+    lastRun: 'Дереккөздермен соңғы салыстыру',
+    running: 'салыстыру жүріп жатыр…',
+    runNow: 'Қазір салыстыру',
+    note: 'БАҚ жазбалары тек «БАҚ-та хабарланды (дәлелденбеген)» бөліміне түседі. Тізілім мәртебесі тек ресми дереккөздің нақты дәйексөзі бойынша автоматты түрде өзгереді; күмәндісі — «Ұсыныстарға».',
+    ran: 'Оқылған жазбалар: {items}; БАҚ: {media}; автожаңартулар: {auto}; ұсыныстар: {sugg}.',
+    error: 'Салыстыру қатесі',
+    logTitle: 'Жаңарту журналы',
+    suggTitle: 'Ұсыныстар',
+    sourcesTitle: 'Дереккөздер',
+    auto: 'автоматты түрде расталды',
+    rollback: 'Кері қайтару',
+    rolledBack: 'кері қайтарылды',
+    empty: 'Журнал бос.',
+    emptySugg: 'Ұсыныстар жоқ.',
+    ok: 'қолжетімді',
+    noAccess: 'қолжетімсіз',
+    types: { auto_update: 'автожаңарту', rollback: 'кері қайтару', media_added: 'БАҚ', confirmed: 'дереккөз растады', skip_robots: 'өткізілді: robots.txt', error: 'қате', drop_quote: 'дәйексөз алынып тасталды' },
+  },
+}
+
+const enW: Extra4 = {
+  refresh: {
+    lastRun: 'Last sync with sources',
+    running: 'syncing…',
+    runNow: 'Sync now',
+    note: 'Media items go only to “Reported in the media (not proven)”. A registry status changes automatically only on an exact quote from an official source; anything doubtful goes to “Suggestions”.',
+    ran: 'Items read: {items}; media: {media}; auto-updates: {auto}; suggestions: {sugg}.',
+    error: 'Sync error',
+    logTitle: 'Update log',
+    suggTitle: 'Suggestions',
+    sourcesTitle: 'Sources',
+    auto: 'confirmed automatically',
+    rollback: 'Roll back',
+    rolledBack: 'rolled back',
+    empty: 'The log is empty.',
+    emptySugg: 'No suggestions.',
+    ok: 'available',
+    noAccess: 'no access',
+    types: { auto_update: 'auto-update', rollback: 'rollback', media_added: 'media', confirmed: 'confirmed by source', skip_robots: 'skipped: robots.txt', error: 'error', drop_quote: 'quote dropped' },
+  },
+}
+
+export type Dict = Base & Extra & Extra2 & Extra3 & Extra4
 
 export const dictionaries: Record<Lang, Dict> = {
-  ru: { ...ru, ...ruX, ...ruY, ...ruZ },
-  kk: { ...kk, ...kkX, ...kkY, ...kkZ },
-  en: { ...en, ...enX, ...enY, ...enZ },
+  ru: { ...ru, ...ruX, ...ruY, ...ruZ, ...ruW },
+  kk: { ...kk, ...kkX, ...kkY, ...kkZ, ...kkW },
+  en: { ...en, ...enX, ...enY, ...enZ, ...enW },
 }

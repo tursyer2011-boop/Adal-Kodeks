@@ -423,3 +423,45 @@ export async function getRegistry(): Promise<{ items: RegistryItem[]; source: Da
     }
   }
 }
+
+// ------------------------------------------------------------------ автообновление реестра (специалист)
+
+export interface RefreshEvent {
+  id: string
+  ts: string
+  type: string
+  complex_id?: string
+  old?: string
+  new?: string
+  url?: string
+  quote?: string
+  reason?: string
+  rolled_back?: boolean
+}
+export interface RefreshSuggestion {
+  id: string
+  ts: string
+  complex_id: string
+  url: string
+  quote: string
+  reason: string
+  candidate?: string
+}
+export interface RefreshStatus {
+  last_run: string | null
+  running: boolean
+  registry_date: string | null
+  sources: { source_id: string; type: string; name: string; url: string; status: string; note: string }[]
+  log: RefreshEvent[]
+  suggestions: RefreshSuggestion[]
+}
+
+export async function getRefreshStatus(): Promise<RefreshStatus> {
+  return requestJson<RefreshStatus>('/refresh/status', { method: 'GET' })
+}
+export async function runRefresh(): Promise<{ items: number; media_added: number; auto_updates: number; suggestions: number }> {
+  return (await requestJson<{ summary: { items: number; media_added: number; auto_updates: number; suggestions: number } }>('/refresh/run', { method: 'POST' })).summary
+}
+export async function rollbackRefresh(id: string): Promise<void> {
+  await requestJson(`/refresh/rollback/${encodeURIComponent(id)}`, { method: 'POST' })
+}

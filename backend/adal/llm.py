@@ -4,6 +4,8 @@ OpenAI-совместимый API (alem.ai). Настройки — переме
     LLM_BASE_URL, LLM_API_KEY, LLM_MODEL, LLM_TIMEOUT (с, по умолчанию 20),
     LLM_RPM (запросов в минуту, по умолчанию 12: у провайдера лимит 15/мин), LLM_RETRIES (повторов после 429, по умолчанию 3),
     LLM_PRICE_INPUT_PER_1M, LLM_PRICE_OUTPUT_PER_1M, LLM_PRICE_CURRENCY (для расчёта стоимости; если не заданы — не считается).
+Роутер моделей: LLM_MODEL_CHAT (ru/en, по умолчанию LLM_MODEL), LLM_MODEL_KK (казахские сообщения, запасной — LLM_MODEL_CHAT),
+LLM_MODEL_VERIFY (независимый проверяющий; пусто — проверяющего нет). Один ограничитель частоты на все модели.
 Без LLM_API_KEY слой выключен.
 
 Гарантии:
@@ -20,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -66,6 +69,9 @@ class Settings:
     price_in: float | None = None
     price_out: float | None = None
     currency: str = ""
+    model_chat: str = ""
+    model_kk: str = ""
+    model_verify: str = ""
 
     @property
     def enabled(self) -> bool:
@@ -85,7 +91,9 @@ class Settings:
         return cls(base_url=get("LLM_BASE_URL"), api_key=get("LLM_API_KEY"), model=get("LLM_MODEL"),
                    timeout=num("LLM_TIMEOUT") or 20.0, rpm=num("LLM_RPM") or 12.0,
                    retries=int(num("LLM_RETRIES") if num("LLM_RETRIES") is not None else 3), price_in=num("LLM_PRICE_INPUT_PER_1M"),
-                   price_out=num("LLM_PRICE_OUTPUT_PER_1M"), currency=get("LLM_PRICE_CURRENCY"))
+                   price_out=num("LLM_PRICE_OUTPUT_PER_1M"), currency=get("LLM_PRICE_CURRENCY"),
+                   model_chat=get("LLM_MODEL_CHAT") or get("LLM_MODEL"), model_kk=get("LLM_MODEL_KK"),
+                   model_verify=get("LLM_MODEL_VERIFY"))
 
 
 class LLMError(RuntimeError):
@@ -157,20 +165,54 @@ def _allowed(text: str, quote: str, flag: str) -> bool:
     return True
 
 
+# один ограничитель частоты на все модели и все клиенты процесса (API + фоновое обновление реестра)
+_RATE_LOCK = threading.Lock()
+_RATE = {"last": 0.0}
+
+VERIFY_PROMPT = """Ты независимый проверяющий. Тебе дан текст и утверждение о нём.
+Ответь ТОЛЬКО JSON: {"ok": true} если утверждение прямо подтверждается текстом, иначе {"ok": false}. Не добавляй ничего из своей памяти."""
+
+
 class LLMClient:
     def __init__(self, settings: Settings | None = None):
         self.settings = settings or Settings.load()
         self.stats = Stats()
         self._cache: dict[str, list[TextFlag]] = {}
-        self._last_call = 0.0
 
     def _throttle(self) -> None:
         gap = 60.0 / max(self.settings.rpm, 0.1)
-        wait = self._last_call + gap - time.monotonic()
-        if wait > 0:
-            time.sleep(wait)
-            self.stats.waited_s += wait
-        self._last_call = time.monotonic()
+        with _RATE_LOCK:
+            wait = _RATE["last"] + gap - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+                self.stats.waited_s += wait
+            _RATE["last"] = time.monotonic()
+
+    @property
+    def has_verifier(self) -> bool:
+        s = self.settings
+        return self.enabled and bool(s.model_verify) and s.model_verify != (s.model_chat or s.model)
+
+    def model_for(self, lang: str) -> str:
+        s = self.settings
+        if lang == "kk" and s.model_kk:
+            return s.model_kk
+        return s.model_chat or s.model
+
+    def verify(self, text: str, claim: str) -> bool:
+        """Независимая проверка второй моделью. Нет проверяющего или ошибка -> False (кандидат идёт в «Предложения»)."""
+        if not self.has_verifier:
+            return False
+        try:
+            out = self.chat(VERIFY_PROMPT, [{"role": "user", "content": f"Текст:\n{text[:4000]}\n\nУтверждение: {claim}"}],
+                            max_tokens=20, model=self.settings.model_verify)
+        except LLMError:
+            return False
+        m = _JSON.search(out or "")
+        try:
+            return bool(m and json.loads(m.group(0)).get("ok") is True)
+        except (json.JSONDecodeError, AttributeError):
+            return False
 
     def _post(self, req: urllib.request.Request) -> dict:
         """POST с ограничением частоты и повторами после 429/503 (Retry-After, не больше 65 с)."""
@@ -230,6 +272,17 @@ class LLMClient:
         self.stats.accepted += len(flags)
         self._cache[text] = flags
         return flags
+
+    def chat_lang(self, system: str, messages: list[dict], lang: str) -> str:
+        """Чат с роутером: kk -> LLM_MODEL_KK, при ошибке — запасная LLM_MODEL_CHAT."""
+        model = self.model_for(lang)
+        try:
+            return self.chat(system, messages, model=model)
+        except LLMError:
+            fallback = self.settings.model_chat or self.settings.model
+            if model == fallback:
+                raise
+            return self.chat(system, messages, model=fallback)
 
     def chat(self, system: str, messages: list[dict], max_tokens: int = 600, model: str | None = None) -> str:
         """Свободный ответ (чат Adal AI). Ошибки не глотает: LLMError с понятным текстом."""

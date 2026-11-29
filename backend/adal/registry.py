@@ -46,11 +46,10 @@ class Complex:
         return self.names[0] if self.names else self.complex_id
 
     def record_at(self, d: str) -> Record | None:
-        """Запись, действующая на дату (valid_from <= d < valid_to). Нет записи -> None (статусы unknown)."""
-        for r in self.records:
-            if r.valid_on(d):
-                return r
-        return None
+        """Запись, действующая на дату (valid_from <= d < valid_to). Нет записи -> None (статусы unknown).
+        Если действуют несколько записей (например, автообновление из официального источника), берётся самая поздняя."""
+        valid = [r for r in self.records if r.valid_on(d)]
+        return valid[-1] if valid else None
 
 
 class Registry:

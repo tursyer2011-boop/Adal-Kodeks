@@ -27,7 +27,7 @@ AI Hackathon 2026, трек **Adal Baspana**: предварительная п�
 ## Как проверить
 
 ```bash
-docker build -t adal-kodeks backend
+docker build --load -t adal-kodeks backend
 docker run --rm -v "$PWD/data:/data:ro" -v "$PWD/output:/out" adal-kodeks check \
   --listings /data/listings_val.jsonl \
   --registry /data/registry.csv /data/registry_synthetic.csv \

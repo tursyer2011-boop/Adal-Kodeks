@@ -11,3 +11,6 @@ build/
 data/output/
 data/batches/
 output/
+
+# кэш автообновления (список прочитанных ссылок)
+data/refresh_state.json

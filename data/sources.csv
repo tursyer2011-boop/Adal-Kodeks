@@ -1,0 +1,7 @@
+source_id,type,name,url,status,checked_at,note
+kapital_rss,rss,Kapital.kz,https://kapital.kz/feed,ok,2026-11-30,"robots.txt: User-agent * Allow /; лента найдена по <link rel=alternate> на главной; 20 записей. Условия использования вручную не проверялись: берутся только заголовок, ссылка и короткая цитата"
+lada_rss,rss,Lada.kz,https://www.lada.kz/rss.xml,ok,2026-11-30,"robots.txt: запрещены только ?date= и ?key=; лента найдена по ссылке /rss.xml на главной; 100 записей. Условия использования вручную не проверялись: берутся только заголовок, ссылка и короткая цитата"
+tengrinews,rss,Tengrinews.kz,,нет доступа,2026-11-30,"на главной нет ссылки на RSS-ленту; /search/ запрещён robots.txt; адрес ленты не придумываем"
+prokuratura_mangistau,official,Прокуратура Мангистауской области (gov.kz),https://www.gov.kz/org/prokuratura-mangistau/press/news/1?lang=ru,ok,2026-11-30,"robots.txt gov.kz: /org/ не запрещён, Crawl-delay 1 c; список новостей отдаётся статическим HTML со ссылками на /press/news/details/<id>"
+uprav_stroitelstva_mangistau,official,Управление строительства Мангистауской области (gov.kz),,нет доступа,2026-11-30,"адрес страницы новостей не найден без поиска; поиск gov.kz (*/search/) запрещён robots.txt; адрес не придумываем"
+akimat_mangistau,official,Акимат Мангистауской области (gov.kz),,нет доступа,2026-11-30,"адрес страницы новостей не найден без поиска; поиск gov.kz (*/search/) запрещён robots.txt; адрес не придумываем"

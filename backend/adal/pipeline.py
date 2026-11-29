@@ -32,6 +32,7 @@ class CheckContext:
     missing: list[str] = field(default_factory=list)
     llm_flags: list[str] = field(default_factory=list)   # флаги, добавленные LLM-слоем
     llm_called: bool = False
+    llm_suggestions: list[dict] = field(default_factory=list)  # кандидаты ИИ без подтверждения проверяющей модели
 
 
 def district_of(listing: dict) -> str | None:
@@ -59,6 +60,7 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
     evidence: list[dict] = []
     llm_flags: list[str] = []
     llm_called = False
+    llm_suggestions: list[dict] = []
 
     # объект
     if m.status == "not_found":
@@ -80,6 +82,12 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
         found = extract_schemes(text)
         if not found and llm is not None and llm.enabled:
             found = llm.extract_schemes(text)
+            if getattr(llm, "has_verifier", False):  # две модели: флаг принимается, только если подтвердила и проверяющая
+                ok, rejected = [], []
+                for tf in found:
+                    (ok if llm.verify(text, f"Продавец сам предлагает схему {tf.flag}: «{tf.quote}»") else rejected).append(tf)
+                llm_suggestions = [{"flag": tf.flag, "quote": tf.quote, "reason": "проверяющая модель не подтвердила"} for tf in rejected]
+                found = ok
             llm_flags = [tf.flag for tf in found]
             llm_called = True
         for tf in found:
@@ -128,7 +136,7 @@ def check(listing: dict, registry: Registry, prices: Prices, lookup_date: str | 
     }
     ctx = CheckContext(match=m, complex=cx, record=rec, construction_status=cstatus, basis_status=basis,
                        median=median, district_id=district, month=month, missing=missing,
-                       llm_flags=llm_flags, llm_called=llm_called)
+                       llm_flags=llm_flags, llm_called=llm_called, llm_suggestions=llm_suggestions)
     return pred, ctx
 
 

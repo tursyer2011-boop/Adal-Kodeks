@@ -46,7 +46,7 @@ test:
 	cd backend && ../$(PY) -m pytest -q
 
 docker-build:
-	docker build -t $(IMAGE) backend
+	docker build --load -t $(IMAGE) backend
 
 predict:
 	@if ! command -v docker >/dev/null 2>&1; then echo "[predict] docker не установлен — установите Docker Desktop."; exit 0; fi

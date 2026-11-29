@@ -6,6 +6,8 @@
     ADAL_DATA      каталог данных (по умолчанию ../data)
     ADAL_REGISTRY  файлы реестра через «;» (по умолчанию все data/registry*.csv)
     ADAL_PRICES    файлы медиан через «;» (по умолчанию все data/market_prices*.csv)
+    ADAL_REFRESH   фоновое автообновление реестра из data/sources.csv: 1 (по умолчанию) / 0 — выключено
+    ADAL_REFRESH_EVERY  период автообновления, минут (по умолчанию 60)
 """
 
 from __future__ import annotations
@@ -13,6 +15,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
+import time
 import uuid
 from datetime import date, datetime
 from pathlib import Path
@@ -153,6 +157,7 @@ def check_listing(req: CheckRequest) -> dict:
         "missing": ctx.missing,
         "llm_flags": ctx.llm_flags,
         "llm_called": ctx.llm_called,
+        "llm_suggestions": ctx.llm_suggestions,
         "missing_ui": _missing_ui(pred, ctx),
         "price": None if not ctx.median else {"district_id": ctx.district_id, "month": ctx.month,
                                               "median_kzt_m2": ctx.median},
@@ -394,6 +399,81 @@ async def document(file: UploadFile = File(...), allow_llm: bool = Form(False)) 
     return out
 
 
+# ------------------------------------------------------------------ автообновление реестра
+
+from adal import refresh as refresh_mod  # noqa: E402
+
+REFRESH_LOCK = threading.Lock()
+REFRESH_INFO: dict = {"running": False, "last_error": None}
+
+
+def _reload_registry() -> None:
+    global REGISTRY, MEDIA, ALLOWED_URLS
+    REGISTRY = Registry.load(_files("ADAL_REGISTRY", "registry*.csv"))
+    MEDIA = media_mod.load(DATA / "media_mentions.csv")
+    ALLOWED_URLS = allowed_urls((r.source_ref for c in REGISTRY for r in c.records), (m["url"] for m in MEDIA))
+
+
+def run_refresh() -> dict:
+    if not REFRESH_LOCK.acquire(blocking=False):
+        raise HTTPException(409, {"message": "сверка уже идёт"})
+    REFRESH_INFO["running"] = True
+    try:
+        summary = refresh_mod.run_once(DATA, REGISTRY, llm=LLM)
+        _reload_registry()
+        REFRESH_INFO["last_error"] = None
+        return summary
+    except Exception as e:  # noqa: BLE001 — фоновая задача не должна ронять API
+        REFRESH_INFO["last_error"] = type(e).__name__
+        raise
+    finally:
+        REFRESH_INFO["running"] = False
+        REFRESH_LOCK.release()
+
+
+def _refresh_loop(every_min: float) -> None:
+    time.sleep(15)  # не мешаем запуску API
+    while True:
+        try:
+            run_refresh()
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(max(every_min, 1) * 60)
+
+
+if os.environ.get("ADAL_REFRESH", "1") != "0" and (DATA / "sources.csv").exists():
+    threading.Thread(target=_refresh_loop, args=(float(os.environ.get("ADAL_REFRESH_EVERY", "60")),), daemon=True).start()
+
+
+@app.get("/refresh/status")
+def refresh_status() -> dict:
+    st = refresh_mod.Store(DATA)
+    state = st.read_state()
+    sources = st.read_sources() if st.sources.exists() else []
+    log = st.read_jsonl(st.log)
+    rolled = {e["of"] for e in log if e.get("type") == "rollback"}
+    for e in log:
+        if e.get("type") == "auto_update":
+            e["rolled_back"] = e["id"] in rolled
+    return {"last_run": state.get("last_run"), "last_summary": state.get("last_summary"), "running": REFRESH_INFO["running"],
+            "last_error": REFRESH_INFO["last_error"], "sources": sources,
+            "log": list(reversed(log))[:200], "suggestions": list(reversed(st.read_jsonl(st.sugg)))[:200],
+            "registry_date": registry_date()}
+
+
+@app.post("/refresh/run")
+def refresh_run() -> dict:
+    return {"summary": run_refresh()}
+
+
+@app.post("/refresh/rollback/{log_id}")
+def refresh_rollback(log_id: str) -> dict:
+    if not refresh_mod.Store(DATA).rollback(log_id):
+        raise HTTPException(404, {"message": "автообновление не найдено или уже откачено"})
+    _reload_registry()
+    return {"ok": True}
+
+
 @app.get("/media")
 def media(complex_id: str | None = None) -> dict:
     items = media_mod.for_complex(MEDIA, complex_id) if complex_id else MEDIA
@@ -429,7 +509,7 @@ def chat(req: ChatRequest) -> dict:
     if not (LLM and LLM.enabled):
         raise HTTPException(503, {"message": "Чат Adal AI недоступен: ИИ-слой не настроен на сервере.", "lang": lang})
     try:
-        reply = LLM.chat(build_system(ctx, lang), history)
+        reply = LLM.chat_lang(build_system(ctx, lang), history, lang) if hasattr(LLM, "chat_lang") else LLM.chat(build_system(ctx, lang), history)
     except LLMError as e:
         raise HTTPException(503, {"message": f"Чат Adal AI временно недоступен: {e}. Попробуйте позже.", "lang": lang}) from None
     reply, removed = filter_links(reply, ALLOWED_URLS)
