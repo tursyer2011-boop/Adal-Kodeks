@@ -1,5 +1,6 @@
 // Книга Adal Kodeks: обложка → 9 страниц Кодекса → «Что это значит» → «Что спросить у продавца».
-// Перелистывание — CSS 3D (без библиотек), свайп на телефоне, стрелки на клавиатуре, prefers-reduced-motion.
+// Листание: страница следует за пальцем или мышью (Pointer Events) и доводится анимацией; стрелки ← →; кнопки — запасные.
+// Все страницы одного размера (высота по экрану), длинный текст прокручивается внутри страницы. prefers-reduced-motion — без анимации.
 import { BookOpen, ChevronLeft, ChevronRight, List, MessageCircleQuestion, Send, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
@@ -98,9 +99,9 @@ function CodexPage({ item, n, result }: { item: CodexItem; n: number; result: Ch
 function PageFrame({ children, n, total }: { children: ReactNode; n: number; total: number }) {
   const { t } = useLang()
   return (
-    <div className="book-page flex min-h-[34rem] flex-col p-6 pl-8 sm:p-8 sm:pl-10">
-      <div className="flex-1">{children}</div>
-      <div className="mt-6 border-t border-amber-900/10 pt-3 text-xs text-slate-500">
+    <div className="book-page flex h-full flex-col p-5 pl-7 sm:p-8 sm:pl-10">
+      <div className="book-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">{children}</div>
+      <div className="mt-3 shrink-0 border-t border-amber-900/10 pt-2 text-xs text-slate-500">
         <p>{t.aiDisclaimer}</p>
         <p className="mt-1 text-right font-medium">{t.book.page.replace('{n}', String(n)).replace('{total}', String(total))}</p>
       </div>
@@ -128,9 +129,11 @@ export function CodexBook({
   const [open, setOpen] = useState(false)
   const [opening, setOpening] = useState(false)
   const [idx, setIdx] = useState(0)
-  const [flip, setFlip] = useState<{ from: number; dir: 1 | -1 } | null>(null)
-  const touchX = useRef<number | null>(null)
-  const timer = useRef<number | undefined>(undefined)
+  const [dragX, setDragX] = useState(0) // смещение страницы за пальцем, px
+  const [dragging, setDragging] = useState(false)
+  const drag = useRef<{ id: number; x: number; y: number; t: number; axis: 'x' | 'y' | null; moved: boolean } | null>(null)
+  const viewport = useRef<HTMLDivElement>(null)
+  const suppressClick = useRef(false)
   const risk = result.prediction.risk
 
   const pages: ReactNode[] = useMemo(() => {
@@ -185,17 +188,48 @@ export function CodexBook({
 
   const total = pages.length
   const go = (n: number) => {
-    if (n < 0 || n >= total || n === idx || flip) return
-    if (reducedMotion()) {
-      setIdx(n)
-      return
-    }
-    setFlip({ from: idx, dir: n > idx ? 1 : -1 })
+    setDragX(0)
+    if (n < 0 || n >= total || n === idx) return
     setIdx(n)
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setFlip(null), 600)
   }
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  // ---- перетаскивание пальцем и мышью (Pointer Events)
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if ((e.target as HTMLElement).closest('input, textarea, select, a[href]')) return
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), axis: null, moved: false }
+  }
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    if (!d.axis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+      d.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      if (d.axis === 'y') return // вертикально — прокрутка страницы, не листание
+      d.moved = true
+      setDragging(true)
+      ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+    }
+    if (d.axis !== 'x') return
+    // у крайних страниц — «резиновое» сопротивление
+    const edge = (idx === 0 && dx > 0) || (idx === total - 1 && dx < 0)
+    setDragX(edge ? dx / 3 : dx)
+  }
+  const onPointerEnd = (e: React.PointerEvent) => {
+    const d = drag.current
+    drag.current = null
+    if (!d || d.id !== e.pointerId || d.axis !== 'x') return
+    const dx = e.clientX - d.x
+    const w = viewport.current?.clientWidth ?? 360
+    const v = dx / Math.max(1, performance.now() - d.t) // px/мс
+    setDragging(false)
+    suppressClick.current = d.moved
+    if ((dx < -w * 0.2 || v < -0.5) && idx < total - 1) go(idx + 1)
+    else if ((dx > w * 0.2 || v > 0.5) && idx > 0) go(idx - 1)
+    else setDragX(0)
+  }
 
   const openBook = () => {
     if (reducedMotion()) {
@@ -212,7 +246,7 @@ export function CodexBook({
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest('input, textarea')) return
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return
       if (e.key === 'ArrowRight') go(idx + 1)
       if (e.key === 'ArrowLeft') go(idx - 1)
     }
@@ -250,8 +284,7 @@ export function CodexBook({
     )
   }
 
-  const base = flip && flip.dir === -1 ? flip.from : idx
-  const leaf = flip ? (flip.dir === 1 ? flip.from : idx) : null
+  const anim = !dragging && !reducedMotion()
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -283,28 +316,39 @@ export function CodexBook({
       </div>
 
       <div
-        className="book-stage"
+        ref={viewport}
+        className={`book-stage overflow-hidden ${dragging ? 'cursor-grabbing select-none' : 'cursor-grab'}`}
         data-guide="book-pages"
         data-page={idx}
-        onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (touchX.current === null) return
-          const dx = e.changedTouches[0].clientX - touchX.current
-          touchX.current = null
-          if (dx < -50) go(idx + 1)
-          else if (dx > 50) go(idx - 1)
+        style={{ height: 'min(calc(100dvh - 13rem), calc(min(100vw - 2rem, 48rem) * 1.35))', minHeight: '22rem', touchAction: 'pan-y' }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onClickCapture={(e) => {
+          if (suppressClick.current) {
+            e.stopPropagation()
+            e.preventDefault()
+            suppressClick.current = false
+          }
         }}
+        onDragStart={(e) => e.preventDefault()}
       >
-        <PageFrame n={base + 1} total={total}>
-          {pages[base]}
-        </PageFrame>
-        {leaf !== null && flip && (
-          <div className={`leaf ${flip.dir === 1 ? 'leaf-next' : 'leaf-prev'}`} aria-hidden>
-            <PageFrame n={leaf + 1} total={total}>
-              {pages[leaf]}
-            </PageFrame>
-          </div>
-        )}
+        <div
+          className="flex h-full"
+          style={{
+            transform: `translate3d(calc(${-idx * 100}% + ${dragX}px), 0, 0)`,
+            transition: anim ? 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+          }}
+        >
+          {pages.map((pg, i) => (
+            <div key={i} className="h-full w-full shrink-0 px-0.5" aria-hidden={i !== idx} inert={i !== idx ? true : undefined}>
+              <PageFrame n={i + 1} total={total}>
+                {pg}
+              </PageFrame>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">
