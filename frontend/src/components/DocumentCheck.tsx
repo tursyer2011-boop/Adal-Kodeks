@@ -1,6 +1,6 @@
 // ДЕМО-проверка документа (кнопка «+»). Файл читается в памяти сервера и не сохраняется.
 import { useState } from 'react'
-import { ApiError, checkDocument } from '../api'
+import { ApiError, checkDocument, DOC_MAX_BYTES } from '../api'
 import { useLang } from '../lang'
 import type { DocumentCheck as Doc } from '../types'
 import { ClaimList, StatusIcon } from './CodexParts'
@@ -15,6 +15,11 @@ export function DocumentCheck({ onClose }: { onClose: () => void }) {
 
   const run = async () => {
     if (!file) return
+    if (file.size > DOC_MAX_BYTES) {
+      setRes(null)
+      setErr(t.doc.tooBig)
+      return
+    }
     setBusy(true)
     setErr('')
     setRes(null)
@@ -44,7 +49,12 @@ export function DocumentCheck({ onClose }: { onClose: () => void }) {
         <input
           type="file"
           accept=".txt,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          onChange={(e) => {
+            const f = e.target.files?.[0] ?? null
+            setFile(f)
+            setRes(null)
+            setErr(f && f.size > DOC_MAX_BYTES ? t.doc.tooBig : '')
+          }}
           className="mt-1 block w-full text-sm file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-brand file:px-4 file:font-semibold file:text-white"
         />
       </label>

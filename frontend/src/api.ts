@@ -367,11 +367,16 @@ export async function sendChat(
 }
 
 /** ДЕМО-проверка документа: текст читается в памяти сервера, файл не сохраняется. */
+/** Лимит размера документа (такой же в бэкенде). */
+export const DOC_MAX_BYTES = 5 * 1024 * 1024
+
 export async function checkDocument(file: File, allowLlm: boolean): Promise<DocumentCheck> {
-  const fd = new FormData()
-  fd.append('file', file)
-  fd.append('allow_llm', allowLlm ? 'true' : 'false')
-  return requestJson<DocumentCheck>('/document', { method: 'POST', body: fd })
+  const qs = new URLSearchParams({ filename: file.name, allow_llm: allowLlm ? 'true' : 'false' })
+  return requestJson<DocumentCheck>(`/document?${qs}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: file,
+  })
 }
 
 /** Ссылки на карту: поиск по названию ЖК и адресу. */

@@ -6,7 +6,8 @@ import io
 import re
 import zipfile
 
-MAX_BYTES = 1_000_000  # до 1 МБ: такой файл целиком остаётся в памяти
+MAX_BYTES = 5 * 1024 * 1024  # 5 МБ; файл читается из тела запроса в память, на диск не пишется
+TOO_BIG = "Файл больше 5 МБ. Загрузите документ до 5 МБ."
 
 
 class DocumentError(ValueError):
@@ -44,7 +45,7 @@ def _pdf(data: bytes) -> str:
 
 def extract_text(filename: str, data: bytes) -> str:
     if len(data) > MAX_BYTES:
-        raise DocumentError("файл больше 1 МБ")
+        raise DocumentError(TOO_BIG)
     name = filename.lower()
     if name.endswith(".txt"):
         for enc in ("utf-8-sig", "cp1251"):

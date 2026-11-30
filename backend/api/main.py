@@ -21,7 +21,7 @@ import uuid
 from datetime import date, datetime
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -29,7 +29,7 @@ from adal import media as media_mod
 from adal.chat import DISCLAIMER, build_system, clean_history, detect_lang
 from adal.claims import extract_claims, read_document
 from adal.links import allowed_urls, filter_links
-from adal.documents import DocumentError, extract_text
+from adal.documents import MAX_BYTES as DOC_MAX_BYTES, TOO_BIG as DOC_TOO_BIG, DocumentError, extract_text
 from adal.llm import LLMClient, LLMError
 from adal.pipeline import check
 from adal.registry import Prices, Registry
@@ -376,12 +376,25 @@ def claims(req: ClaimsRequest) -> dict:
 
 
 @app.post("/document")
-async def document(file: UploadFile = File(...), allow_llm: bool = Form(False)) -> dict:
-    """ДЕМО-проверка документа: текст извлекается в памяти, файл на диск не сохраняется."""
-    data = await file.read()
-    await file.close()
+async def document(request: Request, filename: str = Query(..., min_length=1, max_length=255),
+                   allow_llm: bool = False) -> dict:
+    """ДЕМО-проверка документа. Тело запроса — сами байты файла (application/octet-stream), имя — в ?filename=.
+    Файл читается потоком в память с лимитом 5 МБ и на диск не пишется (multipart сбрасывает файлы > 1 МБ во временный файл)."""
     try:
-        text = extract_text(file.filename or "", data)
+        declared = int(request.headers.get("content-length") or 0)
+    except ValueError:
+        declared = 0
+    if declared > DOC_MAX_BYTES:
+        raise HTTPException(413, {"message": DOC_TOO_BIG})
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf.extend(chunk)
+        if len(buf) > DOC_MAX_BYTES:
+            raise HTTPException(413, {"message": DOC_TOO_BIG})
+    data = bytes(buf)
+    del buf
+    try:
+        text = extract_text(filename, data)
     except DocumentError as e:
         raise HTTPException(400, {"message": str(e)}) from None
     del data

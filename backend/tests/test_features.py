@@ -87,14 +87,16 @@ def test_document_text_formats():
     with pytest.raises(DocumentError):
         extract_text("a.jpg", b"123")
     with pytest.raises(DocumentError):
-        extract_text("a.txt", b"x" * 1_000_001)
+        extract_text("a.txt", b"x" * (5 * 1024 * 1024 + 1))
+    assert extract_text("a.txt", b"x" * (2 * 1024 * 1024)) == "x" * (2 * 1024 * 1024)  # 2 МБ проходит
 
 
 def test_document_not_saved(env, tmp_path):
     client, data_dir, _ = env
     before = sorted(p.relative_to(data_dir) for p in data_dir.rglob("*"))
     body = "Разрешение № 77/2025 от 01.02.2025. Предварительный договор, рассрочка от застройщика."
-    r = client.post("/document", files={"file": ("doc.txt", body.encode("utf-8"), "text/plain")})
+    r = client.post("/document?filename=doc.txt", content=body.encode("utf-8"),
+                    headers={"Content-Type": "application/octet-stream"})
     assert r.status_code == 200
     j = r.json()
     assert {s["flag"] for s in j["schemes"]} >= {"preliminary_contract", "direct_installment"}
@@ -107,8 +109,19 @@ def test_document_not_saved(env, tmp_path):
 
 def test_document_bad_type(env):
     client, _, _ = env
-    r = client.post("/document", files={"file": ("x.exe", b"MZ", "application/octet-stream")})
+    r = client.post("/document?filename=x.exe", content=b"MZ", headers={"Content-Type": "application/octet-stream"})
     assert r.status_code == 400
+
+
+def test_document_limit_5mb(env):
+    client, _, _ = env
+    big = b"a" * (5 * 1024 * 1024 + 10)
+    r = client.post("/document?filename=big.txt", content=big, headers={"Content-Type": "application/octet-stream"})
+    assert r.status_code == 413
+    assert "5 МБ" in r.json()["detail"]["message"]
+    ok = client.post("/document?filename=ok.txt", content="Предварительный договор. ".encode() * 1000,
+                     headers={"Content-Type": "application/octet-stream"})
+    assert ok.status_code == 200 and ok.json()["chars"] > 1000
 
 
 # ------------------------------------------------------------ чат
