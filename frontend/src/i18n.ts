@@ -1070,7 +1070,7 @@ const ruY = {
   nav: { check: 'Проверка', specialist: 'Специалист', errors: 'Ошибки', chat: 'Чат', about: 'Как это работает' },
   logoAlt: 'Логотип Adal Kodeks: книга со щитом',
   /** подпись к фото в шапке (frontend/public/aktau.jpg): автор и лицензия; пусто — подпись не показывается */
-  photoCredit: '',
+  photoCredit: 'Фото в шапке: «Aktau panorama at day», автор Vita86, Wikimedia Commons, лицензия CC BY-SA 3.0 (уменьшено до 1600 px) — https://commons.wikimedia.org/wiki/File:Aktau_panorama_at_day.jpg',
   book: {
     open: 'Открыть книгу',
     tapToOpen: 'Нажмите, чтобы открыть книгу Кодекса',
@@ -1146,7 +1146,7 @@ type Extra2 = typeof ruY
 const kkY: Extra2 = {
   nav: { check: 'Тексеру', specialist: 'Маман', errors: 'Қателер', chat: 'Чат', about: 'Қалай жұмыс істейді' },
   logoAlt: 'Adal Kodeks логотипі: қалқаны бар кітап',
-  photoCredit: '',
+  photoCredit: 'Тақырыптағы фото: «Aktau panorama at day», авторы Vita86, Wikimedia Commons, лицензиясы CC BY-SA 3.0 (1600 px-ге дейін кішірейтілген) — https://commons.wikimedia.org/wiki/File:Aktau_panorama_at_day.jpg',
   book: {
     open: 'Кітапты ашу',
     tapToOpen: 'Кодекс кітабын ашу үшін басыңыз',
@@ -1220,7 +1220,7 @@ const kkY: Extra2 = {
 const enY: Extra2 = {
   nav: { check: 'Check', specialist: 'Specialist', errors: 'Errors', chat: 'Chat', about: 'How it works' },
   logoAlt: 'Adal Kodeks logo: a book with a shield',
-  photoCredit: '',
+  photoCredit: 'Header photo: “Aktau panorama at day” by Vita86, Wikimedia Commons, licensed CC BY-SA 3.0 (resized to 1600 px) — https://commons.wikimedia.org/wiki/File:Aktau_panorama_at_day.jpg',
   book: {
     open: 'Open the book',
     tapToOpen: 'Tap to open the Codex book',

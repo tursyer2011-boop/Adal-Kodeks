@@ -75,7 +75,20 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="border-t border-slate-200 bg-white/70">
         <div className="mx-auto max-w-6xl space-y-1 px-4 py-5 text-xs text-slate-600 sm:px-6">
           <p>{t.aiDisclaimer}</p>
-          {t.photoCredit && <p>📷 {t.photoCredit}</p>}
+          {t.photoCredit && (
+            <p>
+              📷{' '}
+              {t.photoCredit.split(/(https?:\/\/\S+)/).map((part, i) =>
+                /^https?:\/\//.test(part) ? (
+                  <a key={i} href={part} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                    {part}
+                  </a>
+                ) : (
+                  part
+                ),
+              )}
+            </p>
+          )}
         </div>
       </footer>
 
