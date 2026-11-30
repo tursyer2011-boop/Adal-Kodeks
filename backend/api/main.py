@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 from adal import media as media_mod
 from adal.chat import DISCLAIMER, build_system, clean_history, detect_lang
 from adal.claims import extract_claims, read_document
+from adal.catalog import load_links
 from adal.links import allowed_urls, filter_links
 from adal.documents import MAX_BYTES as DOC_MAX_BYTES, TOO_BIG as DOC_TOO_BIG, DocumentError, extract_text
 from adal.llm import LLMClient, LLMError
@@ -54,7 +55,7 @@ LLM = LLMClient() if os.environ.get("ADAL_USE_LLM", "1") != "0" else None
 PRICES = Prices.load(_files("ADAL_PRICES", "market_prices*.csv"))
 MEDIA = media_mod.load(DATA / "media_mentions.csv")
 # белый список ссылок: source_ref реестра + url из media_mentions.csv
-ALLOWED_URLS = allowed_urls((r.source_ref for c in REGISTRY for r in c.records), (m["url"] for m in MEDIA))
+ALLOWED_URLS = allowed_urls((r.source_ref for c in REGISTRY for r in c.records), [m["url"] for m in MEDIA] + [l["url"] for l in load_links(DATA / "developer_links.csv")])
 
 # строки таблицы специалиста: {"listing":…, "prediction":…, "complex_name":…, "developer":…}
 STORE: dict[str, dict] = {}
@@ -424,7 +425,7 @@ def _reload_registry() -> None:
     global REGISTRY, MEDIA, ALLOWED_URLS
     REGISTRY = Registry.load(_files("ADAL_REGISTRY", "registry*.csv"))
     MEDIA = media_mod.load(DATA / "media_mentions.csv")
-    ALLOWED_URLS = allowed_urls((r.source_ref for c in REGISTRY for r in c.records), (m["url"] for m in MEDIA))
+    ALLOWED_URLS = allowed_urls((r.source_ref for c in REGISTRY for r in c.records), [m["url"] for m in MEDIA] + [l["url"] for l in load_links(DATA / "developer_links.csv")])
 
 
 def run_refresh() -> dict:
@@ -485,6 +486,88 @@ def refresh_rollback(log_id: str) -> dict:
         raise HTTPException(404, {"message": "автообновление не найдено или уже откачено"})
     _reload_registry()
     return {"ok": True}
+
+
+# ------------------------------------------------------------------ заявки на добавление ЖК и каталог
+
+from adal import catalog as catalog_mod  # noqa: E402
+
+REQUESTS = catalog_mod.Requests(DATA)
+
+
+class RequestIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200, description="Название ЖК, как в объявлении")
+    address: str | None = Field(None, max_length=300)
+    developer: str | None = Field(None, max_length=200)
+    comment: str | None = Field(None, max_length=500)
+
+
+@app.post("/requests")
+def create_request(req: RequestIn) -> dict:
+    """Заявка «Запросить добавление ЖК». Персональные данные вырезаются, текст объявления не хранится."""
+    return REQUESTS.create(req.name, req.address or "", req.developer or "", req.comment or "")
+
+
+@app.get("/requests")
+def list_requests() -> dict:
+    rows = list(reversed(REQUESTS.all()))
+    return {"count": len(rows), "items": rows}
+
+
+class AddToRegistry(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    developer: str = Field("", max_length=200)
+    address: str = Field("", max_length=300)
+    source_url: str = Field(pattern=r"^https?://\S+$", max_length=500, description="ссылка на источник")
+    accessed: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="дата обращения к источнику")
+
+
+@app.post("/requests/{req_id}/add")
+def add_request_to_registry(req_id: str, body: AddToRegistry) -> dict:
+    """Специалист добавляет ЖК в реестр (data/registry_added.csv): статусы unknown, source_ref с датой обращения."""
+    try:
+        row = REQUESTS.add_to_registry(req_id, body.name, body.developer, body.address, body.source_url, body.accessed)
+    except KeyError:
+        raise HTTPException(404, {"message": "заявка не найдена"}) from None
+    except ValueError as e:
+        raise HTTPException(409, {"message": str(e)}) from None
+    _reload_registry()
+    return row
+
+
+def _developer_links() -> list[dict]:
+    return catalog_mod.load_links(DATA / "developer_links.csv")
+
+
+@app.get("/catalog")
+def catalog() -> dict:
+    """Каталог ЖК реестра (без учебных синтетических): статусы на сегодня, источник, число объявлений в выборке, ссылки застройщика."""
+    today = date.today().isoformat()
+    counts: dict[str, int] = {}
+    for r in STORE.values():
+        cid = r["prediction"].get("complex_id")
+        if cid:
+            counts[cid] = counts.get(cid, 0) + 1
+    links = _developer_links()
+    items = []
+    for c in REGISTRY:
+        if c.synthetic:
+            continue
+        rec = c.record_at(today) or (c.records[-1] if c.records else None)
+        items.append({
+            "complex_id": c.complex_id, "name": c.display_name, "developer": c.developer or None,
+            "address": (rec.raw.get("address") or None) if rec else None,
+            "construction_status": rec.construction_status if rec else "unknown",
+            "basis_status": rec.basis_status if rec else "unknown",
+            "valid_from": rec.valid_from if rec else None,
+            "source_ref": rec.source_ref if rec else None,
+            "checked_at": _checked_at(rec.source_ref) if rec else None,
+            "listings": counts.get(c.complex_id, 0),
+            "links": [l for l in links if l["complex_id"] == c.complex_id],
+            "added_by_request": bool(rec and rec.document_ref.startswith("request:")),
+        })
+    items.sort(key=lambda i: i["name"].lower())
+    return {"count": len(items), "items": items, "registry_date": registry_date()}
 
 
 @app.get("/media")

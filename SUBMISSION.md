@@ -12,7 +12,7 @@ AI Hackathon 2026, трек **Adal Baspana**: предварительная п�
 | Артефакт | Где | Статус |
 |---|---|---|
 | Код, Makefile, README | корень репозитория | готово |
-| `make predict` в Docker | `backend/Dockerfile`, `Makefile`, команды `docker build` / `docker run` в README | готово, проверено в Docker 29.9.3 |
+| `make predict` в Docker | `backend/Dockerfile`, `Makefile`, команды `docker build` / `docker run` в README | готово, проверено в Docker 29.9.3 (повторно 30.11.2026, `docker build --load`) |
 | `data/registry.csv` с источниками | `data/` | 18 записей: 5 из gov.kz (прокуратура), 13 со статусом unknown — первоисточник не найден |
 | `data/market_prices.csv` | `data/` | структура и скрипт расчёта готовы; данных нет: в реальных объявлениях цена только в карточке (учебные медианы — `market_prices_synthetic.csv`) |
 | Размеченные объявления train / val | `data/listings_*.jsonl`, `data/labels_*.jsonl` | 103 / 53, синтетические |
@@ -24,7 +24,8 @@ AI Hackathon 2026, трек **Adal Baspana**: предварительная п�
 | Метрики на валидации | `data/metrics.json`, README | синтетика — метрики против базового варианта; 10 реальных — ручная оценка (6 верно, 3 ошибки, 1 спорно) |
 | Чат с застройщиком (демо) | `frontend/` → `/chat` | готово: отвечает программа по записи реестра, не живой застройщик |
 | Автообновление реестра и СМИ | `backend/adal/refresh.py`, `data/sources.csv` | готово: 2 ленты и прокуратура доступны, 3 источника — «нет доступа» (причины в README); журнал, предложения, откат |
-| Тесты | `backend/tests/` | 75 тестов pytest проходят |
+| «ЖК не найден», заявки, каталог ЖК | `frontend/` → результат, `/specialist`, `/catalog`; API `/requests`, `/catalog` | готово: заявка без персональных данных, добавление специалистом со статусами unknown, ссылки застройщиков только из `data/developer_links.csv` (сейчас пусто — «нет данных») |
+| Тесты | `backend/tests/` | 80 тестов pytest проходят |
 | Демо-видео и презентация | — | не готово |
 
 ## AI-инструменты и провайдер

@@ -7,6 +7,7 @@ import { AdalChat, SellerReply } from './AdalChat'
 import { CodexBook, supports3d } from './Book'
 import { ClaimList, CodexItemBody, fmtDate, Legend, MapButton, MediaBlock, StatusIcon } from './CodexParts'
 import { EvidenceDetail, HighlightedText } from './Evidence'
+import { NotFoundPanel } from './RequestComplex'
 import { RiskCard } from './risk'
 
 function CodexRow({ item, open, onToggle, result }: { item: CodexItem; open: boolean; onToggle: () => void; result: CheckResult }) {
@@ -123,7 +124,9 @@ export function ResultView({ result }: { result: CheckResult }) {
         </div>
       </section>
 
-      {showMissing && (
+      {!prediction.complex_id && <NotFoundPanel result={result} />}
+
+      {showMissing && prediction.complex_id && (
         <section className="rounded-2xl border-2 border-dashed border-risk-gray bg-risk-gray-bg p-6">
           <h3 className="text-xl font-semibold">{t.result.missingTitle}</h3>
           {prediction.match_status === 'not_found' && <p className="mt-2 text-slate-700">{t.result.notFoundNote}</p>}

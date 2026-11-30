@@ -470,3 +470,51 @@ export async function runRefresh(): Promise<{ items: number; media_added: number
 export async function rollbackRefresh(id: string): Promise<void> {
   await requestJson(`/refresh/rollback/${encodeURIComponent(id)}`, { method: 'POST' })
 }
+
+// ------------------------------------------------------------------ заявки на добавление ЖК и каталог
+
+export interface ComplexRequest {
+  id: string
+  ts: string
+  name: string
+  address: string
+  developer: string
+  comment: string
+  status: 'new' | 'added'
+  complex_id: string | null
+}
+
+export async function requestComplex(body: { name: string; address?: string; developer?: string; comment?: string }): Promise<ComplexRequest> {
+  return requestJson<ComplexRequest>('/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+}
+export async function getRequests(): Promise<ComplexRequest[]> {
+  return (await requestJson<{ items: ComplexRequest[] }>('/requests', { method: 'GET' })).items
+}
+export async function addRequestToRegistry(
+  id: string,
+  body: { name: string; developer: string; address: string; source_url: string; accessed: string },
+): Promise<ComplexRequest> {
+  return requestJson<ComplexRequest>(`/requests/${encodeURIComponent(id)}/add`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export interface CatalogItem {
+  complex_id: string
+  name: string
+  developer: string | null
+  address: string | null
+  construction_status: RegistryRecord['construction_status']
+  basis_status: RegistryRecord['basis_status']
+  valid_from: string | null
+  source_ref: string | null
+  checked_at: string | null
+  listings: number
+  links: { complex_id: string; type: string; url: string; source: string }[]
+  added_by_request: boolean
+}
+export async function getCatalog(): Promise<{ count: number; items: CatalogItem[]; registry_date: string | null }> {
+  return requestJson('/catalog', { method: 'GET' })
+}

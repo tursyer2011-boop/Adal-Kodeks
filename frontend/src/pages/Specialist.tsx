@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { downloadSpecialistExcel, getSpecialistRows, uploadBatch } from '../api'
 import { DemoBadge } from '../components/Layout'
 import { RefreshPanel } from '../components/RefreshPanel'
+import { RequestsPanel } from '../components/RequestsPanel'
 import { RISK_ORDER, RiskChip } from '../components/risk'
 import { useLang } from '../lang'
 import type { DataSource, SpecialistRow } from '../types'
@@ -94,6 +95,7 @@ export function Specialist() {
       </section>
 
       <RefreshPanel />
+      <RequestsPanel />
 
       {source === 'mock' && (
         <p className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-amber-900">{t.specialist.apiOffline}</p>

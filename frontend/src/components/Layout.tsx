@@ -1,15 +1,16 @@
-import { BarChart3, Info, MessagesSquare, ShieldCheck, Table2, type LucideIcon } from 'lucide-react'
+import { BarChart3, Building2, Info, MessagesSquare, ShieldCheck, Table2, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import { LANG_LABELS, LANGS } from '../i18n'
 import { useLang } from '../lang'
 import { Logo } from './Logo'
 
-type NavKey = 'check' | 'specialist' | 'errors' | 'chat' | 'about'
+type NavKey = 'check' | 'specialist' | 'errors' | 'chat' | 'catalog' | 'about'
 
 const NAV: { key: NavKey; to: string; icon: LucideIcon }[] = [
   { key: 'check', to: '/', icon: ShieldCheck },
   { key: 'chat', to: '/chat', icon: MessagesSquare },
+  { key: 'catalog', to: '/catalog', icon: Building2 },
   { key: 'specialist', to: '/specialist', icon: Table2 },
   { key: 'errors', to: '/errors', icon: BarChart3 },
   { key: 'about', to: '/about', icon: Info },
@@ -62,7 +63,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 }
               >
                 <n.icon className="h-4 w-4" aria-hidden />
-                {t.nav[n.key]}
+                {n.key === 'catalog' ? t.navCatalog : t.nav[n.key]}
               </NavLink>
             ))}
           </nav>
@@ -96,7 +97,7 @@ export function Layout({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="main mobile"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {NAV.map((n) => (
             <li key={n.key}>
               <NavLink
@@ -107,7 +108,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 }
               >
                 <n.icon className="h-6 w-6" aria-hidden />
-                <span className="text-center leading-tight">{t.nav[n.key]}</span>
+                <span className="text-center leading-tight">{n.key === 'catalog' ? t.navCatalog : t.nav[n.key]}</span>
               </NavLink>
             </li>
           ))}
